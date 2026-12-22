@@ -1351,7 +1351,7 @@ window.createWorkboardSync=function(a){
  const copy=x=>JSON.parse(JSON.stringify(x));
  const equal=(x,y)=>window.workboardCanonical(x)===window.workboardCanonical(y);
  function stop(){generation++;ready=false;clearTimeout(timer);unsubscribe?.();unsubscribe=null;deferred=undefined}
- function conflict(remote){ready=false;a.backup(a.get(),'conflict-local');if(remote)a.backup(remote.data,'conflict-cloud');a.status('conflict','다른 기기의 변경과 겹쳤습니다. 현재 내용을 유지했습니다. 동기화 버튼에서 사용할 데이터를 선택하세요.')}
+ function conflict(remote){ready=false;a.backup(a.get(),'conflict-local');if(remote)a.backup(remote.data,'conflict-cloud');a.status('conflict','다른 기기의 변경과 겹쳤습니다. 현재 내용을 유지했습니다. 다시 연결하면 클라우드 데이터를 자동으로 불러옵니다.')}
  function receive(remote){
   if(!ready)return;
   if(busy||a.editing()){deferred=remote;clearTimeout(timer);timer=setTimeout(drain,700);return}
@@ -1376,7 +1376,7 @@ window.createWorkboardSync=function(a){
    a.status(dirty?'saving':'ready',dirty?'추가 변경 저장 대기':'클라우드와 동기화됨');
   }catch(e){
    if(g!==generation)return;
-   ready=false;a.pending(true);a.status(e.code==='workboard/conflict'?'conflict':'error',e.code==='workboard/conflict'?'동시 수정이 감지되었습니다. 로컬 변경은 보존했습니다. 동기화 버튼에서 다시 선택하세요.':'클라우드 저장 실패: '+e.message+' · 로컬 데이터 유지. 동기화 버튼으로 재시도하세요.');
+   ready=false;a.pending(true);a.status(e.code==='workboard/conflict'?'conflict':'error',e.code==='workboard/conflict'?'동시 수정이 감지되었습니다. 로컬 변경은 보존했습니다. 다시 연결하면 클라우드 데이터를 자동으로 불러옵니다.':'클라우드 저장 실패: '+e.message+' · 로컬 데이터 유지. 동기화 버튼으로 재시도하세요.');
   }finally{busy=false;if(g===generation){drain();if(ready&&dirty)timer=setTimeout(flush,700)}}
  }
  async function connect(){
@@ -1384,13 +1384,13 @@ window.createWorkboardSync=function(a){
   stop();const g=generation;a.status('loading','클라우드 데이터 확인 중…');
   try{
    const remote=await a.read();if(g!==generation)return;
-   a.backup(a.get(),'before-connect');if(remote)a.backup(remote.data,'connect-cloud');
-   const choice=remote&&equal(a.get(),remote.data)?'cloud':await a.choose(remote,copy(a.get()));
-   if(g!==generation)return;
-   if(choice==='cancel'){a.status('local','연결 보류 · 읽기 전용');return}
-   baseline=copy(remote);ready=true;
-   if(choice==='cloud'&&remote){a.apply(copy(remote.data));dirty=false;a.pending(false)}
-   else{dirty=true;a.pending(true);await flush();if(g!==generation||!ready)return}
+   if(!remote)throw Error('클라우드 업무보드 문서를 찾을 수 없습니다. 연결을 다시 확인해 주세요.');
+   if(!equal(a.get(),remote.data)){
+    a.backup(a.get(),'before-connect');
+    a.backup(remote.data,'connect-cloud');
+   }
+   baseline=copy(remote);
+   a.apply(copy(remote.data));dirty=false;a.pending(false);ready=true;
    unsubscribe=a.subscribe(r=>{if(g===generation)receive(r)},e=>{if(g!==generation)return;ready=false;a.status('error','실시간 연결 실패: '+e.message+' · 로컬 데이터 유지')});
    a.status('ready','클라우드와 동기화됨');
   }catch(e){if(g===generation){ready=false;a.status('error','연결 실패: '+e.message+' · 기존 데이터 유지')}}
@@ -1504,19 +1504,6 @@ function envelope(snap){
  // a native map. ui.dayOrders and task arrays keep their original structure.
  return {data:v.data,revision:v.revision||0,lastWriter:v.lastWriter||'',writeId:v.writeId||''};
 }
-function choiceDialog(remote,local){return new Promise(resolve=>{
- const dialog=document.createElement('dialog');dialog.className='wide';dialog.style.maxWidth='min(560px,94vw)';
- const count=d=>d.boards.reduce((n,b)=>n+b.tasks.length,0);
- dialog.innerHTML='<h2>업무보드 최초 연결 / 다시 연결</h2><p>'+ (remote?'클라우드와 이 브라우저의 데이터가 다릅니다. 자동으로 덮어쓰지 않습니다.':'클라우드 문서가 없습니다. 현재 브라우저 데이터를 최초 1회 업로드할 수 있습니다.')+'</p><p>이 브라우저: '+count(local)+'개 업무'+(remote?' / 클라우드: '+count(remote.data)+'개 업무':'')+'</p><p>연결 전 원본과 선택 시점 양쪽 데이터는 별도 로컬 백업으로 보존됩니다. <b>개수만으로 최신 여부를 판단하지 마세요.</b></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button data-choice="cancel" autofocus>연결 보류 (읽기 전용)</button>'+(remote?'<button data-choice="cloud">클라우드 사용 (권장)</button>':'')+'<button data-choice="local">'+(remote?'현재 PC 데이터로 클라우드 교체':'현재 데이터 최초 업로드')+'</button><button data-export>현재 데이터 JSON 다운로드</button>'+(remote?'<button data-cloud-export>클라우드 JSON 다운로드</button>':'')+'</div>';
- dialog.querySelector('[data-export]').onclick=()=>downloadJSON(data,'workboard-before-connect.json');
- dialog.querySelector('[data-cloud-export]')?.addEventListener('click',()=>downloadJSON(remote.data,'workboard-cloud-before-connect.json'));
- const cancel=()=>finish('cancel');
- function finish(value){window.removeEventListener('workboard-auth-changing',cancel);dialog.close();dialog.remove();resolve(value)}
- window.addEventListener('workboard-auth-changing',cancel,{once:true});
- dialog.querySelectorAll('[data-choice]').forEach(btn=>btn.onclick=()=>{const c=btn.dataset.choice;if(c==='local'&&remote&&!confirm('현재 PC 내용으로 클라우드 전체를 교체합니다. 다른 기기에도 반영됩니다. 양쪽 JSON을 다운로드했는지 확인하세요. 계속할까요?'))return;finish(c)});
- dialog.addEventListener('cancel',e=>{e.preventDefault();finish('cancel')});
- document.body.appendChild(dialog);dialog.showModal();
-})}
 function applyRemote(value){
  validate(value);applyingRemote=true;
  try{
@@ -1544,7 +1531,7 @@ function startSync(user){
  if(user.uid!==ALLOWED_UID){setSyncState('denied');showStatus('허용된 계정만 클라우드에 연결할 수 있습니다. 현재 로컬 데이터는 유지됩니다.');return}
  const ref=doc(db,'users',user.uid,'workboard','state');
  sync=window.createWorkboardSync({
-  get:()=>data,apply:applyRemote,backup,choose:choiceDialog,
+  get:()=>data,apply:applyRemote,backup,
   editing:()=>{const el=document.activeElement;return !!document.querySelector('.editing,.dragging')||!!el&&(el.isContentEditable||((el.tagName==='INPUT'||el.tagName==='TEXTAREA')&&!el.readOnly))},
   pending:pending=>localStorage.setItem(META_KEY,JSON.stringify({uid:user.uid,pending,localUpdatedAt:Date.now()})),
   status:(state,message)=>{window.workboardAccess.update('allowed',state,message);setSyncState(state);showStatus(escapeHTML(message),state==='ready',true)},
