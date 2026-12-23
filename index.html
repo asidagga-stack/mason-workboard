@@ -624,7 +624,7 @@ const defaultData={appTitle:'업무보드',boards:[
 let data=JSON.parse(localStorage.getItem(KEY)||'null')||structuredClone(defaultData);
 function migrate(){
  if(!data.starOrder)data.starOrder=[]; if(!data.ui)data.ui={}; if(!data.ui.daySize)data.ui.daySize=2; if(!data.ui.dayOrders||typeof data.ui.dayOrders!=='object')data.ui.dayOrders={}; if(!data.appTitle)data.appTitle='업무보드';
- data.boards.forEach((b,i)=>{if(!b.size)b.size=2;if(!b.displayName)b.displayName=(b.name||'대분류').replace(/^[①②③④⑤⑥⑦⑧⑨⑩\d.\s]+/,'');if(!b.sort)b.sort='latest';if(!b.color)b.color=COLORS[i%COLORS.length];if(!Array.isArray(b.tasks))b.tasks=[];if(typeof b.completedOpen!=='boolean')b.completedOpen=false;b.tasks.forEach(t=>{if(typeof t.archivedDone!=='boolean')t.archivedDone=false})});
+ data.boards.forEach((b,i)=>{if(!b.size)b.size=2;if(!b.displayName)b.displayName=(b.name||'대분류').replace(/^[①②③④⑤⑥⑦⑧⑨⑩\d.\s]+/,'');if(!b.sort)b.sort='latest';if(!b.color)b.color=COLORS[i%COLORS.length];if(!Array.isArray(b.tasks))b.tasks=[];if(typeof b.completedOpen!=='boolean')b.completedOpen=false;b.tasks.forEach(t=>{t.createdYear=creationYear(t);if(typeof t.archivedDone!=='boolean')t.archivedDone=false})});
 }
 migrate();
 let undoStack=[];
@@ -658,8 +658,38 @@ function undoLastAction(){
 }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function validTitle(s){return parts(s)!==null}
-function parts(s=''){const m=String(s).trim().match(/^(?:(\d{2})\.)?(\d{2})\.(\d{2})\s\|\s([^|]+)\s\|\s(.+)$/);return m?{md:m[2]+'.'+m[3],year:m[1]===undefined?null:2000+Number(m[1]),month:+m[2],day:+m[3],sub:m[4].trim(),content:m[5].trim()}:null}
-function dateForTask(t,anchor=new Date()){const p=parts(t.title);if(!p)return null;const y=p.year??new Date().getFullYear(),d=new Date(y,p.month-1,p.day);return d.getFullYear()===y&&d.getMonth()===p.month-1&&d.getDate()===p.day?d:null}
+function creationYear(t){
+ if(Number.isInteger(t.createdYear)&&t.createdYear>=2000)return t.createdYear;
+ const stamp=new Date(t.createdAt);
+ // Legacy cards without timestamps predate the 2026 year-lock release.
+ return t.createdAt&&Number.isFinite(stamp.getTime())?new Date(stamp.getTime()+9*3600000).getUTCFullYear():2026;
+}
+function parts(s=''){
+ const m=String(s).trim().match(/^(?:(\d{2})\.)?(\d{2})\.(\d{2})\s*\|\s*([^|]+)\|\s*(.+)$/);
+ if(!m||!m[4].trim()||!m[5].trim())return null;
+ return {md:m[2]+'.'+m[3],year:m[1]===undefined?null:2000+Number(m[1]),month:+m[2],day:+m[3],sub:m[4].trim(),content:m[5].trim()};
+}
+function normalizeTaskTitle(raw,links){
+ const p=parts(raw);if(!p)return raw.trim();
+ const date=raw.slice(0,raw.indexOf('|')).trim();
+ const title=[date,p.sub,p.content].join(' | ');
+ if(raw!==title){
+  // Preserve link ranges by matching each non-whitespace character in order.
+  const offsets=[];let j=0;
+  for(let i=0;i<raw.length;i++){
+   if(/\s/.test(raw[i]))continue;
+   while(j<title.length&&/\s/.test(title[j]))j++;
+   offsets[i]=j++;
+  }
+  for(const link of links)if(link.field==='title'){
+   const range=offsets.slice(link.start,link.end).filter(Number.isInteger);
+   if(range.length){link.start=range[0];link.end=range[range.length-1]+1}
+   else link.start=link.end=0;
+  }
+ }
+ return title;
+}
+function dateForTask(t,anchor=new Date()){const p=parts(t.title);if(!p)return null;const y=p.year??creationYear(t),d=new Date(y,p.month-1,p.day);return d.getFullYear()===y&&d.getMonth()===p.month-1&&d.getDate()===p.day?d:null}
 function localISO(d){const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}
 function startOfWeek(d){const x=new Date(d);x.setHours(0,0,0,0);const day=(x.getDay()+6)%7;x.setDate(x.getDate()-day);return x}
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
@@ -668,7 +698,7 @@ function boardLabel(b){return b.displayName||b.name||'대분류'}
 function allTasks(){return data.boards.flatMap((b,bi)=>b.tasks.map(t=>({t,b,bi})))}
 function tagStyle(b){const [bg,fg]=(b.color||COLORS[0]).split('|');return `background:${bg};color:${fg}`}
 // MM.DD titles have no year: use the creation year for stable archive grouping.
-function completedTaskDate(t){const p=parts(t.title);if(!p)return null;const stamp=new Date(t.createdAt);const year=p.year??(Number.isNaN(stamp.getTime())?new Date().getFullYear():stamp.getFullYear());const d=new Date(year,p.month-1,p.day);return d.getMonth()===p.month-1&&d.getDate()===p.day?d:null}
+function completedTaskDate(t){return dateForTask(t)}
 function freezeBoardOrder(b){b.tasks=[...taskSort(b),...b.tasks.filter(t=>t.archivedDone)];b.sort='manual'}
 function taskSort(b){
  const active=b.tasks.filter(t=>!t.archivedDone), pinned=active.filter(t=>t.pinned), normal=active.filter(t=>!t.pinned); if(b.sort==='manual')return [...pinned,...normal];
@@ -756,8 +786,8 @@ function paintCalendarBadges(){const tasks=new Map(allTasks().map(x=>[x.t.id,x.t
 
 function taskEl(t,b){const el=document.createElement('div');el.draggable=!t.archivedDone;el.dataset.taskId=t.id;el.dataset.boardId=b.id;const td=dateForTask(t,new Date());const today=new Date();today.setHours(0,0,0,0);const isToday=td&&localISO(td)===localISO(today);const isStaleDone=t.done&&!t.archivedDone&&td&&td<today;el.className='task'+(isToday?' today-card':'')+(t.done?' done':'')+(t.archivedDone?' archived-done':'')+(isStaleDone?' stale-done':'')+(t.pinned?' pinned':'')+(t.star?' starred':'')+(!t.pinned&&!validTitle(t.title)?' invalid':'');el.innerHTML=`<span class='check'></span><div><div class='title'></div>${t.note?`<div class='notes'></div>`:''}${(!t.pinned&&!validTitle(t.title))?`<div class='warning'>형식 확인: MM.DD 또는 YY.MM.DD | 분류 | 내용</div>`:''}</div><span class='card-calendar-status' role='img' tabindex='0' aria-label='캘린더 반영 확인 중'>×</span><div class='icons'><button class='icon star ${t.star?'on':''}' title='별표'>${t.star?'★':'☆'}</button>${t.pinned?`<span class='pin'>📌</span>`:''}<button class='icon more'>⋮</button></div>`;renderTaskLinks(el.querySelector('.title'),t,'title');if(isToday)el.querySelector('.title').classList.add('today-note');if(t.note){renderTaskLinks(el.querySelector('.notes'),t,'note');if(isToday)el.querySelector('.notes').classList.add('today-note')}el.querySelector('.check').onclick=()=>toggleDone(t);el.querySelector('.star').onclick=()=>{t.star=!t.star;if(t.star&&!data.starOrder.includes(t.id))data.starOrder.push(t.id);save();render();renderStars()};el.querySelector('.more').onclick=e=>showMenu(e.currentTarget,t,b,el);el.querySelector('.title').ondblclick=()=>editTask(el,t,false,'title');const noteEl=el.querySelector('.notes');if(noteEl)noteEl.ondblclick=e=>{e.stopPropagation();editTask(el,t,false,'memo')};paintCalendarBadge(el.querySelector('.card-calendar-status'),t);return el}
 function toggleDone(t){t.done=!t.done;t.completedAt=t.done?new Date().toISOString():null;if(!t.done)t.archivedDone=false;save();render();if(document.querySelector('#starDialog')?.open)renderStars();if(document.querySelector('#dayDialog')?.open)renderDay();if(document.querySelector('#weekDialog')?.open)renderWeek();if(window.innerWidth<=700&&responsiveView==='day')renderResponsiveDay()}
-function addTask(b){const t={id:uid(),title:'',note:'',done:false,archivedDone:false,star:false,pinned:false,createdAt:new Date().toISOString(),completedAt:null};freezeBoardOrder(b);b.tasks.splice(b.tasks.filter(x=>!x.archivedDone&&x.pinned).length,0,t);save();render();const board=[...document.querySelectorAll('.board')][data.boards.indexOf(b)];const row=board.querySelector(`[data-task-id='${t.id}']`);editTask(row,t,true)}
-function editTask(el,t,newOne=false,focusTarget='title'){el.draggable=false;el.classList.add('editing');const box=el.querySelector('.title');box.innerHTML=`<input class='edit' value='${escapeHtml(t.title)}' placeholder='MM.DD 또는 YY.MM.DD | 분류 | 내용'><textarea class='memo' placeholder='메모'>${escapeHtml(t.note||'')}</textarea>`;const input=box.querySelector('input'),memo=box.querySelector('textarea');let draftLinks=structuredClone(t.links||[]);const linkValues={title:input.value,note:memo.value};el.finishLinkEdit=finish;[input,memo].forEach(ctrl=>{const field=ctrl===input?'title':'note';let hint=null;ctrl.addEventListener('beforeinput',e=>hint={start:ctrl.selectionStart,end:ctrl.selectionEnd,type:e.inputType});ctrl.addEventListener('input',()=>{draftLinks=rebaseTaskLinks(draftLinks,field,linkValues[field],ctrl.value,hint);linkValues[field]=ctrl.value;hint=null})});[input,memo].forEach(ctrl=>{ctrl.draggable=false;ctrl.addEventListener('dragstart',e=>e.stopPropagation());ctrl.addEventListener('pointerdown',e=>e.stopPropagation());ctrl.addEventListener('mousedown',e=>e.stopPropagation())});if(focusTarget==='memo'){memo.focus();memo.setSelectionRange(memo.value.length,memo.value.length)}else input.focus();let last=0,finished=false;const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish();return}if(e.currentTarget===input&&e.code==='Space'){const now=Date.now();if(now-last<450){e.preventDefault();input.value=input.value.replace(/\s+$/,'')+' | ';last=0}else last=now}if(e.currentTarget===input&&e.key==='Enter'){e.preventDefault();finish()}};input.addEventListener('keydown',onKey);memo.addEventListener('keydown',onKey);box.addEventListener('focusout',()=>setTimeout(()=>{if(finished||!document.body.contains(input))return;if(box.contains(document.activeElement))return;finish()},80));function finish(){if(finished||!document.body.contains(input))return;finished=true;draftLinks=rebaseTaskLinks(draftLinks,'title',linkValues.title,input.value.trim());draftLinks=rebaseTaskLinks(draftLinks,'note',linkValues.note,memo.value.trim());if(draftLinks.length)t.links=draftLinks;else delete t.links;t.title=input.value.trim();t.note=memo.value.trim();if(newOne&&!t.title){const loc=allTasks().find(x=>x.t.id===t.id);if(loc)loc.b.tasks=loc.b.tasks.filter(x=>x.id!==t.id)}save();render()}}
+function addTask(b){const t={id:uid(),title:'',note:'',done:false,archivedDone:false,star:false,pinned:false,createdAt:new Date().toISOString(),completedAt:null};t.createdYear=creationYear(t);freezeBoardOrder(b);b.tasks.splice(b.tasks.filter(x=>!x.archivedDone&&x.pinned).length,0,t);save();render();const board=[...document.querySelectorAll('.board')][data.boards.indexOf(b)];const row=board.querySelector(`[data-task-id='${t.id}']`);editTask(row,t,true)}
+function editTask(el,t,newOne=false,focusTarget='title'){el.draggable=false;el.classList.add('editing');const box=el.querySelector('.title');box.innerHTML=`<input class='edit' value='${escapeHtml(t.title)}' placeholder='MM.DD 또는 YY.MM.DD | 분류 | 내용'><textarea class='memo' placeholder='메모'>${escapeHtml(t.note||'')}</textarea>`;const input=box.querySelector('input'),memo=box.querySelector('textarea');let draftLinks=structuredClone(t.links||[]);const linkValues={title:input.value,note:memo.value};el.finishLinkEdit=finish;[input,memo].forEach(ctrl=>{const field=ctrl===input?'title':'note';let hint=null;ctrl.addEventListener('beforeinput',e=>hint={start:ctrl.selectionStart,end:ctrl.selectionEnd,type:e.inputType});ctrl.addEventListener('input',()=>{draftLinks=rebaseTaskLinks(draftLinks,field,linkValues[field],ctrl.value,hint);linkValues[field]=ctrl.value;hint=null})});[input,memo].forEach(ctrl=>{ctrl.draggable=false;ctrl.addEventListener('dragstart',e=>e.stopPropagation());ctrl.addEventListener('pointerdown',e=>e.stopPropagation());ctrl.addEventListener('mousedown',e=>e.stopPropagation())});if(focusTarget==='memo'){memo.focus();memo.setSelectionRange(memo.value.length,memo.value.length)}else input.focus();let last=0,finished=false;const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish();return}if(e.currentTarget===input&&e.code==='Space'){const now=Date.now();if(now-last<450){e.preventDefault();input.value=input.value.replace(/\s+$/,'')+' | ';last=0}else last=now}if(e.currentTarget===input&&e.key==='Enter'){e.preventDefault();finish()}};input.addEventListener('keydown',onKey);memo.addEventListener('keydown',onKey);box.addEventListener('focusout',()=>setTimeout(()=>{if(finished||!document.body.contains(input))return;if(box.contains(document.activeElement))return;finish()},80));function finish(){if(finished||!document.body.contains(input))return;finished=true;draftLinks=rebaseTaskLinks(draftLinks,'title',linkValues.title,input.value);draftLinks=rebaseTaskLinks(draftLinks,'note',linkValues.note,memo.value.trim());t.title=normalizeTaskTitle(input.value,draftLinks);draftLinks=draftLinks.filter(l=>l.end>l.start);if(draftLinks.length)t.links=draftLinks;else delete t.links;t.note=memo.value.trim();if(newOne&&!t.title){const loc=allTasks().find(x=>x.t.id===t.id);if(loc)loc.b.tasks=loc.b.tasks.filter(x=>x.id!==t.id)}save();render()}}
 function closeTaskMenu(){const m=document.querySelector('.menu');if(m)m.remove();document.querySelectorAll('.task.menu-open').forEach(x=>x.classList.remove('menu-open'))}
 function showMenu(btn,t,b,row){closeTaskMenu();row.classList.add('menu-open');const m=document.createElement('div');m.className='menu';const move=data.boards.filter(x=>x!==b).map(x=>`<button data-move='${x.id}'>이동 → ${escapeHtml(boardLabel(x))}</button>`).join('');m.innerHTML=`<div class='menu-head'><button class='menu-close' type='button'>×</button></div><button data-a='edit'>수정</button><button data-a='up'>↑ 위로 이동</button><button data-a='down'>↓ 아래로 이동</button><button data-a='pin'>${t.pinned?'고정 해제':'상단 고정'}</button><button data-a='calendar'>${t.calendarExcluded?'캘린더 동기화에 다시 포함':'캘린더 동기화 제외'}</button>${t.done?`<button data-a='archive'>${t.archivedDone?'완료됨에서 꺼내기':'완료됨으로 이동'}</button>`:''}${move}<button data-a='del'>삭제</button>`;document.body.appendChild(m);const r=btn.getBoundingClientRect();m.style.left=Math.min(r.left,innerWidth-180)+'px';m.style.top=(r.bottom+scrollY)+'px';m.querySelector('.menu-close').onclick=e=>{e.stopPropagation();closeTaskMenu()};m.onclick=e=>{e.stopPropagation();const a=e.target.dataset.a,move=e.target.dataset.move;if(!a&&!move)return;if(a==='up'||a==='down'){freezeBoardOrder(b);const i=b.tasks.findIndex(x=>x.id===t.id),j=a==='up'?i-1:i+1;if(i>=0&&j>=0&&j<b.tasks.length)[b.tasks[i],b.tasks[j]]=[b.tasks[j],b.tasks[i]]}else if(a==='pin')t.pinned=!t.pinned;else if(a==='calendar')t.calendarExcluded=!t.calendarExcluded;else if(a==='archive'){t.archivedDone=!t.archivedDone;if(t.archivedDone)t.pinned=false;}else if(a==='del')b.tasks=b.tasks.filter(x=>x.id!==t.id);else if(move){const dest=data.boards.find(x=>x.id===move);b.tasks=b.tasks.filter(x=>x.id!==t.id);dest.tasks.unshift(t)}else if(a==='edit'){closeTaskMenu();editTask(row,t);return}save();closeTaskMenu();render()}}
 document.addEventListener('pointerdown',e=>{const m=document.querySelector('.menu');if(m&&!m.contains(e.target)&&!e.target.closest('.more'))closeTaskMenu()});
@@ -1242,10 +1272,11 @@ render();renderDailyThought();
  function markPast(){
   if(matchMedia('(max-width:1024px)').matches||matchMedia('(pointer:coarse)').matches)return;
   const n=new Date(),today=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  const taskMap=new Map(allTasks().map(({t})=>[String(t.id),t]));
   document.querySelectorAll('.task-card,.task,.card,[data-task-id]').forEach(c=>{
    if(c.closest('.completed,.completed-list,.completed-drawer,[data-completed="true"]'))return;
    const t=c.querySelector('.task-title,.title')||c.querySelector('textarea,input,[contenteditable]')||c;
-   const x=(t.value||t.textContent||'').trim(),d=dateForTask({title:x},n);
+   const x=(t.value||t.textContent||'').trim(),d=dateForTask(taskMap.get(c.dataset.taskId)||{title:x,createdYear:n.getFullYear()},n);
    t.classList.toggle('past-task-title',!!d&&d<today);
   });
  }
