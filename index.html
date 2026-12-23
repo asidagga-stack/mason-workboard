@@ -1734,7 +1734,19 @@ window.addEventListener('workboard-saved',()=>{if(!applyingRemote)sync?.saved()}
 document.getElementById('gateReconnect').onclick=()=>syncBtn.click();
  document.getElementById('gateBackup').onclick=()=>downloadJSON(data,'workboard-preserved-current.json');
  syncBtn.onclick=()=>{if(syncBtn.getAttribute('aria-busy')==='true')return;if(currentUser?.uid===ALLOWED_UID){setSyncState('loading');sync?.connect()}else showStatus('Google 로그인 후 동기화를 연결할 수 있습니다.')};
+let initialDayPending=true;
+function showInitialDay(state){
+ if(state!=='ready'||!initialDayPending||!window.workboardAccess.canEdit())return;
+ initialDayPending=false;
+ queueMicrotask(()=>{
+  if(!window.workboardAccess.canEdit()){initialDayPending=true;return}
+  const inline=document.getElementById('mobileDayInline');
+  if(inline&&getComputedStyle(inline).display!=='none')return;
+  if(!document.querySelector('dialog[open]'))openDay();
+ });
+}
 function startSync(user){
+ if(!user)initialDayPending=true;
  window.dispatchEvent(new CustomEvent('workboard-auth-changing',{detail:{uid:user?.uid||''}}));
  sync?.stop();sync=null;
  const allowed=user?.uid===ALLOWED_UID;document.getElementById('calendarAccountUid').dataset.uid=allowed?user.uid:'';
@@ -1751,6 +1763,7 @@ function startSync(user){
   editing:()=>{const el=document.activeElement;return !!document.querySelector('.editing,.dragging')||!!el&&(el.isContentEditable||((el.tagName==='INPUT'||el.tagName==='TEXTAREA')&&!el.readOnly))},
   pending:pending=>localStorage.setItem(META_KEY,JSON.stringify({uid:user.uid,pending,localUpdatedAt:Date.now()})),
   status:(state,message)=>{window.workboardAccess.update('allowed',state,message);setSyncState(state);showStatus(escapeHTML(message),state==='ready',true);
+   showInitialDay(state);
    if(state==='ready'&&boardMigrationPending&&window.workboardAccess.canEdit()){
     boardMigrationPending=false;save(false);
    }
