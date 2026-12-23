@@ -604,7 +604,7 @@ for(const type of ['click','dblclick','keydown','beforeinput','input','change','
  },true);
 }
 </script><div id="workboardApp" hidden><div id="desktopClock" class="desktop-clock"></div>
-<header><div><div class='app-title-row'><h1 id='appTitle'>업무보드</h1><button id='editAppTitle' class='title-edit' title='업무보드 이름 수정'>✎</button><small class='version'>v2.42.8</small></div><p>날짜 | 분류 | 내용</p></div><div class='header-actions'><button id='memoSearchView' type='button' aria-label='메모 검색' title='메모 검색'><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' aria-hidden='true'><circle cx='10.5' cy='10.5' r='6.5'/><path d='m16 16 5 5'/></svg></button><button id='stickerView' type='button' title='스티커 꾸미기' aria-label='스티커 꾸미기'>✿</button><button id='notepadView' type='button' aria-label='메모장 열기' title='메모장' aria-expanded='false'>▤<span class='notepad-launch-label'>메모장</span></button><details class='top-menu'><summary>보기 ▾</summary><div class='top-menu-items'><button id='dayView'>📅 날짜별 할 일</button><button id='weekView'>▦ 주간보고</button><button id='starView'>★ 별표 업무</button><a class='calendar-shortcut-mobile' href='https://calendar.google.com/calendar/u/0/r' target='_blank' rel='noopener noreferrer'>구글캘린더 새 창</a></div></details><details class='top-menu'><summary>관리 ▾</summary><div class='top-menu-items'><button id='categorySettings'>⚙ 대분류 설정</button><button id='helpView' type='button'>도움말</button><button id='exportBtn'>백업</button><label class='import' tabindex='0'>복원<input id='importFile' type='file' accept='.json'></label></div></details><button id='calendarView' class='calendar-connect-shortcut' type='button' aria-label='Google 캘린더 연결' title='Google 캘린더 연결'><span aria-hidden='true'>↻</span><span class='calendar-connect-label'>캘린더 연결</span></button><a id='calendarShortcut' class='calendar-shortcut' href='https://calendar.google.com/calendar/u/0/r' target='_blank' rel='noopener noreferrer' title='구글캘린더 새 창으로 열기' aria-label='구글캘린더 새 창으로 열기'>▦ <span>구글캘린더</span></a></div></header><nav id='responsiveNav' class='responsive-nav' aria-label='모바일 보기 전환'></nav>
+<header><div><div class='app-title-row'><h1 id='appTitle'>업무보드</h1><button id='editAppTitle' class='title-edit' title='업무보드 이름 수정'>✎</button><small class='version'>v2.42.9</small></div><p>날짜 | 분류 | 내용</p></div><div class='header-actions'><button id='memoSearchView' type='button' aria-label='메모 검색' title='메모 검색'><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' aria-hidden='true'><circle cx='10.5' cy='10.5' r='6.5'/><path d='m16 16 5 5'/></svg></button><button id='stickerView' type='button' title='스티커 꾸미기' aria-label='스티커 꾸미기'>✿</button><button id='notepadView' type='button' aria-label='메모장 열기' title='메모장' aria-expanded='false'>▤<span class='notepad-launch-label'>메모장</span></button><details class='top-menu'><summary>보기 ▾</summary><div class='top-menu-items'><button id='dayView'>📅 날짜별 할 일</button><button id='weekView'>▦ 주간보고</button><button id='starView'>★ 별표 업무</button><a class='calendar-shortcut-mobile' href='https://calendar.google.com/calendar/u/0/r' target='_blank' rel='noopener noreferrer'>구글캘린더 새 창</a></div></details><details class='top-menu'><summary>관리 ▾</summary><div class='top-menu-items'><button id='categorySettings'>⚙ 대분류 설정</button><button id='helpView' type='button'>도움말</button><button id='exportBtn'>백업</button><label class='import' tabindex='0'>복원<input id='importFile' type='file' accept='.json'></label></div></details><button id='calendarView' class='calendar-connect-shortcut' type='button' aria-label='Google 캘린더 연결' title='Google 캘린더 연결'><span aria-hidden='true'>↻</span><span class='calendar-connect-label'>캘린더 연결</span></button><a id='calendarShortcut' class='calendar-shortcut' href='https://calendar.google.com/calendar/u/0/r' target='_blank' rel='noopener noreferrer' title='구글캘린더 새 창으로 열기' aria-label='구글캘린더 새 창으로 열기'>▦ <span>구글캘린더</span></a></div></header><nav id='responsiveNav' class='responsive-nav' aria-label='모바일 보기 전환'></nav>
 <section id='mobileDayInline' class='mobile-day-inline'>
   <div class='mobile-day-toolbar'>
     <button id='rPrevDay' type='button'>‹</button>
@@ -728,10 +728,29 @@ function bindBoardDescription(field,b){
   else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();editing=false;field.contentEditable='false';draw();field.blur()}
  };
 }
+function blankCardText(value){
+ return value==null||(typeof value==='string'&&!value.replace(/[\s\u200B\u200C\u200D\u2060\uFEFF]/gu,''));
+}
+function recoverBlankCards(boards){
+ let changed=false;
+ for(const b of boards){
+  const empty=b.tasks.filter(t=>t&&t.id&&blankCardText(t.title)&&blankCardText(t.note)&&
+   !t.done&&!t.completedAt&&!t.archivedDone&&!t.star&&!t.pinned&&!t.links?.length&&!t.calendarExcluded);
+  if(!empty.length)continue;
+  // Keep the originals in JSON backups, outside the active task list.
+  const originals=new Map((b.recoveredBlankCards||[]).map(t=>[t.id,t]));
+  for(const t of empty)originals.set(t.id,t);
+  b.recoveredBlankCards=[...originals.values()];
+  const remove=new Set(empty);
+  b.tasks=b.tasks.filter(t=>!remove.has(t));changed=true;
+ }
+ return changed;
+}
 function migrate(){
  if(!data.starOrder)data.starOrder=[]; if(!data.ui)data.ui={}; if(!data.ui.daySize)data.ui.daySize=2; if(!data.ui.dayOrders||typeof data.ui.dayOrders!=='object')data.ui.dayOrders={}; if(!data.appTitle)data.appTitle='업무보드';
  data.boards.forEach((b,i)=>{if(!b.size)b.size=2;if(!b.displayName)b.displayName=(b.name||'대분류').replace(/^[①②③④⑤⑥⑦⑧⑨⑩\d.\s]+/,'');if(b.sort!=='manual')b.sort='oldest';if(!b.color)b.color=COLORS[i%COLORS.length];if(!Array.isArray(b.tasks))b.tasks=[];if(typeof b.completedOpen!=='boolean')b.completedOpen=false;b.tasks.forEach(t=>{t.createdYear=creationYear(t);if(typeof t.archivedDone!=='boolean')t.archivedDone=false})});
- return migrateBoardDescriptions(data.boards);
+ const descriptionsChanged=migrateBoardDescriptions(data.boards);
+ return recoverBlankCards(data.boards)||descriptionsChanged;
 }
 migrate();
 let undoStack=[];
@@ -739,6 +758,7 @@ let lastSavedSnapshot=JSON.stringify(data);
 let undoing=false;
 function save(recordUndo=true){
  if(!window.workboardAccess.canEdit()){data=JSON.parse(lastSavedSnapshot);render();return;}
+ recoverBlankCards(data.boards);
  const next=JSON.stringify(data);
  if(recordUndo && !undoing && next!==lastSavedSnapshot){
    undoStack.push(lastSavedSnapshot);
@@ -823,7 +843,8 @@ function render(){
  if(next===Number(b.size))return;
  b.size=next;save();render();
  });el.querySelector('.sort-select').onchange=e=>{b.sort=e.target.value;save();render()};const addButton=el.querySelector('.add');
- addButton.onmousedown=e=>{if(e.button===0&&document.querySelector('#boards .task.editing'))e.preventDefault()};
+ addButton.onpointerdown=addButton.onmousedown=e=>{if(e.button===0&&document.querySelector('#boards .task.editing'))e.preventDefault()};
+ addButton.ondblclick=e=>{e.preventDefault();e.stopPropagation()};
  addButton.onclick=()=>addTask(b);const tasks=el.querySelector('.tasks');taskSort(b).forEach(t=>tasks.appendChild(taskEl(t,b)));
  if(openDraft?.draftBoard===b)mountDraft(tasks,openDraft);
  renderCompletedDrawer(el,b);
@@ -907,16 +928,21 @@ function mountDraft(tasks,row){
  const first=tasks.querySelector('.task:not(.pinned)');
  tasks.insertBefore(row,first);
 }
+let lastDraftCancel=null;
 function addTask(b){
  if(!window.workboardAccess.canEdit())return;
- const editor=document.querySelector('#boards .task.editing');
+ const draft=document.querySelector('#boards .task-draft');
+ if(!draft&&lastDraftCancel?.board===b&&performance.now()-lastDraftCancel.time<350)return;
+ const editor=draft||document.querySelector('#boards .task.editing');
  if(editor){
   const cancel=editor.draftBoard===b&&editor.isBlankDraft?.();
   editor.finishLinkEdit?.();
-  if(cancel)return;
+  if(cancel){lastDraftCancel={board:b,time:performance.now()};return}
+  if(document.querySelector('#boards .task-draft'))return;
  }
  const board=[...document.querySelectorAll('#boards .board')][data.boards.indexOf(b)];
  if(!board)return;
+ lastDraftCancel=null;
  // Keep uncommitted input out of sync, undo history and board ordering.
  const t={id:uid(),title:'',note:'',done:false,archivedDone:false,star:false,pinned:false,createdAt:new Date().toISOString(),completedAt:null};
  t.createdYear=creationYear(t);
@@ -927,21 +953,26 @@ function addTask(b){
  editTask(row,t,true);
 }
 function editTask(el,t,newOne=false,focusTarget='title'){el.draggable=false;el.classList.add('editing');const box=el.querySelector('.title');box.innerHTML=`<input class='edit' value='${escapeHtml(t.title)}' placeholder='MM.DD 또는 YY.MM.DD | 분류 | 내용'><textarea class='memo' placeholder='메모'>${escapeHtml(t.note||'')}</textarea>`;const input=box.querySelector('input'),memo=box.querySelector('textarea');let draftLinks=structuredClone(t.links||[]);const linkValues={title:input.value,note:memo.value};el.finishLinkEdit=finish;
- if(newOne)el.isBlankDraft=()=>!input.value.trim()&&!memo.value.trim();
+ if(newOne)el.isBlankDraft=()=>blankCardText(input.value)&&blankCardText(memo.value);
  [input,memo].forEach(ctrl=>{const field=ctrl===input?'title':'note';let hint=null;ctrl.addEventListener('beforeinput',e=>hint={start:ctrl.selectionStart,end:ctrl.selectionEnd,type:e.inputType});ctrl.addEventListener('input',()=>{draftLinks=rebaseTaskLinks(draftLinks,field,linkValues[field],ctrl.value,hint);linkValues[field]=ctrl.value;hint=null})});[input,memo].forEach(ctrl=>{ctrl.draggable=false;ctrl.addEventListener('dragstart',e=>e.stopPropagation());ctrl.addEventListener('pointerdown',e=>e.stopPropagation());ctrl.addEventListener('mousedown',e=>e.stopPropagation())});if(focusTarget==='memo'){memo.focus();memo.setSelectionRange(memo.value.length,memo.value.length)}else input.focus();let last=0,finished=false;const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish();return}if(e.currentTarget===input&&e.code==='Space'){const now=Date.now();if(now-last<450){e.preventDefault();input.value=input.value.replace(/\s+$/,'')+' | ';last=0}else last=now}if(e.currentTarget===input&&e.key==='Enter'){e.preventDefault();finish()}};input.addEventListener('keydown',onKey);memo.addEventListener('keydown',onKey);box.addEventListener('focusout',()=>setTimeout(()=>{if(finished||!document.body.contains(input))return;if(box.contains(document.activeElement))return;finish()},80));function finish(){if(finished||!document.body.contains(input))return;finished=true;
  if(newOne){
   const b=el.draftBoard;
   el.remove();
   if(el.isBlankDraft()||!data.boards.includes(b)||!window.workboardAccess.canEdit())return;
-  freezeBoardOrder(b);
-  b.tasks.splice(b.tasks.filter(x=>!x.archivedDone&&x.pinned).length,0,t);
  }
  draftLinks=rebaseTaskLinks(draftLinks,'title',linkValues.title,input.value);draftLinks=rebaseTaskLinks(draftLinks,'note',linkValues.note,memo.value.trim());const nextTitle=normalizeTaskTitle(input.value,draftLinks);
  if(nextTitle!==t.title||memo.value.trim()!==(t.note||'')){
   const board=data.boards.find(b=>b.tasks.includes(t));
   if(board&&board.sort!=='manual')freezeBoardOrder(board);
  }
- t.title=nextTitle;draftLinks=draftLinks.filter(l=>l.end>l.start);if(draftLinks.length)t.links=draftLinks;else delete t.links;t.note=memo.value.trim();save();render()}}
+ t.title=nextTitle;draftLinks=draftLinks.filter(l=>l.end>l.start);if(draftLinks.length)t.links=draftLinks;else delete t.links;t.note=memo.value.trim();
+ if(newOne){
+  const b=el.draftBoard;
+  if((blankCardText(t.title)&&blankCardText(t.note))||b.tasks.some(x=>x.id===t.id))return;
+  freezeBoardOrder(b);
+  b.tasks.splice(b.tasks.filter(x=>!x.archivedDone&&x.pinned).length,0,t);
+ }
+ save();render()}}
 function closeTaskMenu(){const m=document.querySelector('.menu');if(m)m.remove();document.querySelectorAll('.task.menu-open').forEach(x=>x.classList.remove('menu-open'))}
 function showMenu(btn,t,b,row){closeTaskMenu();row.classList.add('menu-open');const m=document.createElement('div');m.className='menu';const move=data.boards.filter(x=>x!==b).map(x=>`<button data-move='${x.id}'>이동 → ${escapeHtml(boardLabel(x))}</button>`).join('');m.innerHTML=`<div class='menu-head'><button class='menu-close' type='button'>×</button></div><button data-a='edit'>수정</button><button data-a='up'>↑ 위로 이동</button><button data-a='down'>↓ 아래로 이동</button><button data-a='pin'>${t.pinned?'고정 해제':'상단 고정'}</button><button data-a='calendar'>${t.calendarExcluded?'캘린더 동기화에 다시 포함':'캘린더 동기화 제외'}</button>${t.done?`<button data-a='archive'>${t.archivedDone?'완료됨에서 꺼내기':'완료됨으로 이동'}</button>`:''}${move}<button data-a='del'>삭제</button>`;document.body.appendChild(m);const r=btn.getBoundingClientRect();m.style.left=Math.min(r.left,innerWidth-180)+'px';m.style.top=(r.bottom+scrollY)+'px';m.querySelector('.menu-close').onclick=e=>{e.stopPropagation();closeTaskMenu()};m.onclick=e=>{e.stopPropagation();const a=e.target.dataset.a,move=e.target.dataset.move;if(!a&&!move)return;if(a==='up'||a==='down'){freezeBoardOrder(b);const i=b.tasks.findIndex(x=>x.id===t.id),j=a==='up'?i-1:i+1;if(i>=0&&j>=0&&j<b.tasks.length)[b.tasks[i],b.tasks[j]]=[b.tasks[j],b.tasks[i]]}else if(a==='pin')t.pinned=!t.pinned;else if(a==='calendar')t.calendarExcluded=!t.calendarExcluded;else if(a==='archive'){t.archivedDone=!t.archivedDone;if(t.archivedDone)t.pinned=false;}else if(a==='del')b.tasks=b.tasks.filter(x=>x.id!==t.id);else if(move){const dest=data.boards.find(x=>x.id===move);if(!dest)return;freezeBoardOrder(b);if(dest!==b)freezeBoardOrder(dest);b.tasks=b.tasks.filter(x=>x.id!==t.id);dest.tasks.unshift(t)}else if(a==='edit'){closeTaskMenu();editTask(row,t);return}save();closeTaskMenu();render()}}
 document.addEventListener('pointerdown',e=>{const m=document.querySelector('.menu');if(m&&!m.contains(e.target)&&!e.target.closest('.more'))closeTaskMenu()});
@@ -1687,13 +1718,13 @@ function envelope(snap){
  // a native map. ui.dayOrders and task arrays keep their original structure.
  return {data:v.data,revision:v.revision||0,lastWriter:v.lastWriter||'',writeId:v.writeId||''};
 }
-let descriptionMigrationPending=false;
+let boardMigrationPending=false;
 function applyRemote(value){
  validate(value);applyingRemote=true;
  try{
   // Write the replacement cache first. A storage error must not replace the UI.
-  localStorage.setItem(KEY,JSON.stringify(value));data=structuredClone(value);descriptionMigrationPending=migrate();
-  if(descriptionMigrationPending)backup(value,'before-board-descriptions');
+  localStorage.setItem(KEY,JSON.stringify(value));data=structuredClone(value);boardMigrationPending=migrate();
+  if(boardMigrationPending)backup(value,'before-board-migration');
   lastSavedSnapshot=JSON.stringify(data);undoStack=[];
   render();renderDayIfOpen();renderStars();if(document.querySelector('#weekDialog')?.open)renderWeek();if(document.querySelector('#categoryDialog')?.open)renderCategoryEditor();if(typeof renderResponsiveDay==='function')renderResponsiveDay();
  }finally{applyingRemote=false}
@@ -1720,8 +1751,8 @@ function startSync(user){
   editing:()=>{const el=document.activeElement;return !!document.querySelector('.editing,.dragging')||!!el&&(el.isContentEditable||((el.tagName==='INPUT'||el.tagName==='TEXTAREA')&&!el.readOnly))},
   pending:pending=>localStorage.setItem(META_KEY,JSON.stringify({uid:user.uid,pending,localUpdatedAt:Date.now()})),
   status:(state,message)=>{window.workboardAccess.update('allowed',state,message);setSyncState(state);showStatus(escapeHTML(message),state==='ready',true);
-   if(state==='ready'&&descriptionMigrationPending&&window.workboardAccess.canEdit()){
-    descriptionMigrationPending=false;save(false);
+   if(state==='ready'&&boardMigrationPending&&window.workboardAccess.canEdit()){
+    boardMigrationPending=false;save(false);
    }
   },
   read:async()=>envelope(await getDocFromServer(ref)),
