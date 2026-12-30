@@ -620,6 +620,9 @@ footer.daily-quote-wrap .quote-nav{pointer-events:auto!important;box-shadow:none
 #boards .task.editing>.check,#boards .task.editing>.icons,#boards .task.editing>.card-calendar-status,#boards .task.editing .warning{display:none!important}
 #boards .task.editing>.card-editor-body{grid-column:1/-1;min-width:0}
 #boards .task.editing .memo{display:block;box-sizing:border-box;width:100%;min-height:72px;max-height:none;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+
+#boards .task:not(.editing):not(.dragging),
+#boards .task:not(.editing):not(.dragging) :is(.title,.notes){cursor:default}
 </style></head><body><div id="accountBar" class="account-bar"><button id="gateBackup" type="button" hidden>현재 데이터 백업</button></div><section id="loginGate" class="login-gate"><h2>업무보드 로그인</h2><p id="gateMessage">로그인 상태를 확인하고 있습니다.</p><p>허용된 Google 계정으로 로그인하고 클라우드 연결을 확인한 뒤 사용할 수 있습니다.</p><button id="gateLogin" type="button">Google 로그인</button><button id="gateReconnect" type="button" hidden>클라우드 다시 연결</button><p>화면이 계속 열리지 않으면 인터넷 연결을 확인하고 새로고침하세요. 기존 데이터는 보존됩니다.</p></section><div id="accessNote" class="access-note" hidden></div><script id="workboard-access">// Fail closed before Firebase's module or the application scripts run.
 window.workboardAccessPolicy=(account,state,online)=>{
  if(account!=='allowed'||state==='loading')return 'locked';
