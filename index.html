@@ -623,6 +623,20 @@ footer.daily-quote-wrap .quote-nav{pointer-events:auto!important;box-shadow:none
 
 #boards .task:not(.editing):not(.dragging),
 #boards .task:not(.editing):not(.dragging) :is(.title,.notes){cursor:default}
+</style><style>
+#stickerDialog{width:min(334px,96vw);padding:14px;max-height:92dvh;overflow:auto}
+#stGroups{position:relative;z-index:3}#stGroups summary{cursor:pointer;list-style:none;font-size:15px;font-weight:700;padding:5px}
+#stGroups div{position:absolute;top:100%;left:0;background:white;padding:5px;box-shadow:0 6px 22px #21344d26;border-radius:12px;width:148px}
+#stGroups button{display:block;width:100%;text-align:left;border:0;padding:9px}
+#stickerCatalog{gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#stickerCatalog .sticker-choice{padding:4px 1px;gap:0;width:100%;height:82px;justify-content:center;border-radius:10px;min-width:0}
+#stickerCatalog .sticker-choice :is(svg,img){width:44px;height:47px;object-fit:contain;flex:none}
+#stickerCatalog .sticker-choice :is(span,small){font-size:10px;line-height:13px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.board-sticker img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.stCustom{position:relative}.stCustom>button:last-child{position:absolute;top:0;right:0;padding:0;width:18px;height:18px;font-size:12px}
+.stUpload,#stPages{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;font-size:10px;color:#56667b;line-height:1.6}
+#stPages:empty{display:none}.stUpload button,#stPages button{padding:5px;font-size:11px}
+#stMsg{font-size:11px;text-align:center;color:#405d9e}
 </style></head><body><div id="accountBar" class="account-bar"><button id="gateBackup" type="button" hidden>현재 데이터 백업</button></div><section id="loginGate" class="login-gate"><h2>업무보드 로그인</h2><p id="gateMessage">로그인 상태를 확인하고 있습니다.</p><p>허용된 Google 계정으로 로그인하고 클라우드 연결을 확인한 뒤 사용할 수 있습니다.</p><button id="gateLogin" type="button">Google 로그인</button><button id="gateReconnect" type="button" hidden>클라우드 다시 연결</button><p>화면이 계속 열리지 않으면 인터넷 연결을 확인하고 새로고침하세요. 기존 데이터는 보존됩니다.</p></section><div id="accessNote" class="access-note" hidden></div><script id="workboard-access">// Fail closed before Firebase's module or the application scripts run.
 window.workboardAccessPolicy=(account,state,online)=>{
  if(account!=='allowed'||state==='loading')return 'locked';
@@ -2064,7 +2078,21 @@ onAuthStateChanged(auth,user=>{
 
 </script><script id="workboard-stickers">(function(){
  const types=[['cat','귤냥이','#ffc071'],['dog','코코 멍멍','#d8b693'],['rabbit','라벤더 토끼','#cbb7f3'],['bear','꿀곰','#d9a76a'],['frog','초록 개구리','#9fd8a8'],['chick','삐약이','#ffe07c'],['penguin','하늘 펭귄','#91bfd9'],['fox','복숭아 여우','#f7ab91']];
- function art(id){const type=types.find(t=>t[0]===id);if(!type)return '';const color=type[2];let ears='',face='',extra='';
+ const groups=['작은친구들','곤충친구들','이모지'],customKey='mason-sticker-images-v1';
+ const icons=new Map(),uploads=new Map();
+ let group=0,page=0;
+ [['🐨코알라','🐼판다','🐷아기돼지','🐯호랑이'],['🦋나비','🐝꿀벌','🐞무당벌레','🐜개미','🐛애벌레','🦗귀뚜라미','🪲딱정벌레','🪳바퀴벌레','🪰파리','🦟모기','잠자리','반딧불이'],['😊미소','😂웃음','😍반함','😎멋짐','🥹감동','🤔고민','😴졸림','😱깜짝','🥳축하','👍최고','🔥열정','💯백점']].forEach((set,g)=>set.forEach((entry,i)=>{
+ const id='icon-'+g+'-'+i,name=entry.match(/[가-힣]+$/)[0];icons.set(id,entry.slice(0,-name.length));types.push([id,name,null,g])
+ }));
+ try{for(const item of JSON.parse(localStorage.getItem(customKey)||'[]')){
+ if(/^user-[a-f0-9-]+$/.test(item.id)&&groups[item.g]&&/^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(item.src)&&!uploads.has(item.id)){
+ uploads.set(item.id,item);types.push([item.id,'내 스티커 '+item.n.toString().replace(/\D/g,''),null,item.g])}
+ }}catch{}
+ function art(id){
+ if(uploads.has(id))return '<img draggable="false" alt="" src="'+uploads.get(id).src+'">';
+ if(id==='icon-1-10'||id==='icon-1-11')return '<svg viewBox="0 0 100 100" aria-hidden="true">'+(id.endsWith('10')?'<g fill="#b2e5fa" stroke="#589dbf" stroke-width="2"><ellipse cx="26" cy="39" rx="22" ry="10"/><ellipse cx="74" cy="39" rx="22" ry="10"/><ellipse cx="26" cy="59" rx="19" ry="9"/><ellipse cx="74" cy="59" rx="19" ry="9"/></g><rect x="44" y="32" width="12" height="60" rx="6" fill="#ec7656"/><circle cx="50" cy="26" r="16" fill="#ffad7b"/>':'<ellipse cx="50" cy="66" rx="27" ry="29" fill="#fff3a1" stroke="#ffbf3f" stroke-width="4"/><path d="M38 37Q3 26 13 73Q36 71 45 39M62 37Q97 26 87 73Q64 71 55 39" fill="#75bea3"/><circle cx="50" cy="26" r="19" fill="#459b85"/>')+'<g fill="#263745"><circle cx="43" cy="25" r="3"/><circle cx="57" cy="25" r="3"/></g></svg>';
+ if(icons.has(id))return '<svg viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="77" font-size="76" text-anchor="middle" font-family="Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif">'+icons.get(id)+'</text></svg>';
+const type=types.find(t=>t[0]===id);if(!type)return '';const color=type[2];let ears='',face='',extra='';
  if(id==='cat'||id==='fox')ears=`<path d="M21 39 19 9 40 25M56 25 77 9 75 40" fill="${color}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="m25 19 2 17 10-10m34-7-2 17-10-10" fill="#f3a6ad"/>`;
  if(id==='dog')ears=`<ellipse cx="19" cy="42" rx="13" ry="26" fill="#aa7b58"/><ellipse cx="77" cy="42" rx="13" ry="26" fill="#aa7b58"/>`;
  if(id==='rabbit')ears=`<ellipse cx="32" cy="22" rx="10" ry="22" fill="${color}" stroke="#fff" stroke-width="3"/><ellipse cx="64" cy="22" rx="10" ry="22" fill="${color}" stroke="#fff" stroke-width="3"/><ellipse cx="32" cy="21" rx="4" ry="14" fill="#f4c3db"/><ellipse cx="64" cy="21" rx="4" ry="14" fill="#f4c3db"/>`;
@@ -2077,7 +2105,7 @@ onAuthStateChanged(auth,user=>{
  return `<svg viewBox="0 0 96 106" aria-hidden="true" focusable="false"><ellipse cx="48" cy="99" rx="29" ry="4" fill="#000" opacity=".07"/><ellipse cx="48" cy="79" rx="25" ry="23" fill="${color}" stroke="#fff" stroke-width="3"/><ellipse cx="48" cy="84" rx="15" ry="16" fill="#fff6e9"/><ellipse cx="25" cy="92" rx="10" ry="8" fill="${color}" stroke="#fff" stroke-width="2"/><ellipse cx="71" cy="92" rx="10" ry="8" fill="${color}" stroke="#fff" stroke-width="2"/>${ears}<ellipse cx="48" cy="44" rx="32" ry="28" fill="${color}" stroke="#fff" stroke-width="3"/>${face}${eyes}<ellipse cx="24" cy="52" rx="6" ry="3" fill="#ef9ca1" opacity=".65"/><ellipse cx="72" cy="52" rx="6" ry="3" fill="#ef9ca1" opacity=".65"/><path d="M42 54q6 7 12 0" fill="none" stroke="#65504a" stroke-width="2.5" stroke-linecap="round"/>${extra}</svg>`;
  }
  const root=document.getElementById('workboardApp'),layer=document.createElement('div');layer.id='stickerLayer';layer.setAttribute('aria-label','화면 꾸미기 스티커');root.appendChild(layer);
- const dialog=document.createElement('dialog');dialog.id='stickerDialog';dialog.className='sticker-dialog';dialog.innerHTML='<div class="dialog-head"><h2>오늘의 작은 친구들</h2><button type="button" data-close-stickers aria-label="스티커 목록 닫기">×</button></div><p class="sticker-intro">붙인 캐릭터를 더블클릭하면 해당 위치로 이동합니다.</p><div id="stickerCatalog" class="sticker-catalog"></div><p class="sticker-note">카드 위에 놓으면 함께 이동 · 빈 곳에 놓으면 분리<br>X로 목록에 되돌리기 · 꾸민 위치는 이 기기의 브라우저에 저장됩니다.</p>';root.appendChild(dialog);
+ const dialog=document.createElement('dialog');dialog.id='stickerDialog';dialog.className='sticker-dialog';dialog.innerHTML='<div class="dialog-head"><details id="stGroups"><summary></summary><div></div></details><button type="button" data-close-stickers aria-label="스티커 목록 닫기">×</button></div><p class="sticker-intro">붙인 캐릭터를 더블클릭하면 해당 위치로 이동합니다.</p><div id="stickerCatalog" class="sticker-catalog"></div><div id="stPages"></div><div class="stUpload"><button type="button">＋ 이미지 추가</button><input hidden type="file" accept="image/png,image/jpeg,image/webp"><span>권장 256 × 256px · 최대 5MB<br>PNG · JPG · WebP · 비율 유지 자동 맞춤</span></div><div role="status" id="stMsg"></div><p class="sticker-note">카드 위에 놓으면 함께 이동 · 빈 곳에 놓으면 분리<br>X로 목록에 되돌리기 · 이미지와 위치는 이 기기의 브라우저에 저장됩니다.</p>';root.appendChild(dialog);
  const storageKey='mason-workboard-stickers-v1',catalog=dialog.querySelector('#stickerCatalog');let placed=[];
  try{const raw=JSON.parse(localStorage.getItem(storageKey)||'[]'),seen=new Set();if(Array.isArray(raw))placed=raw.filter(x=>x&&types.some(t=>t[0]===x.id)&&Number.isFinite(x.x)&&Number.isFinite(x.y)&&!seen.has(x.id)&&seen.add(x.id)).map(x=>({id:x.id,x:Math.max(0,Math.min(1,x.x)),y:Math.max(0,Math.min(1,x.y)),...(typeof x.taskId==='string'&&Number.isFinite(x.ax)&&Number.isFinite(x.ay)?{taskId:x.taskId,ax:Math.max(0,Math.min(1,x.ax)),ay:Math.max(0,Math.min(1,x.ay))}:{})}))}catch{}
  const saveDecor=()=>{try{localStorage.setItem(storageKey,JSON.stringify(placed))}catch{dialog.querySelector('.sticker-note').textContent='브라우저 저장 공간이 부족해 이번 배치는 새로고침 후 유지되지 않을 수 있습니다.'}};
@@ -2090,7 +2118,7 @@ onAuthStateChanged(auth,user=>{
  function position(node,item){if(item.taskId){const card=cardNode(item.taskId),r=card?.getBoundingClientRect();node.hidden=!r||!r.width||!r.height;if(node.hidden)return;const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1,size=node.getBoundingClientRect();node.style.left=(r.left+item.ax*r.width-size.width/2)/z+'px';node.style.top=(r.top+item.ay*r.height-size.height/2)/z+'px';return}node.hidden=false;const b=bounds(),zoom=parseFloat(getComputedStyle(document.documentElement).zoom)||1;node.style.left=(4+item.x*Math.max(1,b.width-4))/zoom+'px';node.style.top=(b.top+item.y*b.height)/zoom+'px'}
  function moveTo(node,item,x,y){delete item.taskId;delete item.ax;delete item.ay;pendingLegacy.delete(item.id);node.hidden=false;const b=bounds();item.x=Math.max(0,Math.min(1,(x-4)/Math.max(1,b.width-4)));item.y=Math.max(0,Math.min(1,(y-b.top)/b.height));position(node,item)}
  function open(){if(root.hidden)return;renderCatalog();if(!dialog.open)dialog.showModal()}
- function remove(id){placed=placed.filter(x=>x.id!==id);saveDecor();renderPlaced();open()}
+ function remove(id){group=types.find(t=>t[0]===id)?.[3]??0;page=Math.floor(current().findIndex(t=>t[0]===id)/12);placed=placed.filter(x=>x.id!==id);saveDecor();renderPlaced();open()}
  function locate(id){
  const item=placed.find(x=>x.id===id);
  const node=layer.querySelector('[data-sticker-id="'+id+'"]');
@@ -2119,12 +2147,45 @@ onAuthStateChanged(auth,user=>{
  node.focus({preventScroll:true});
  for(const el of [card,node])if(el)el.animate([{outline:'3px solid #438af5'},{outline:'3px solid transparent'}],2400);
  }
- function renderCatalog(){catalog.innerHTML='';for(const [id,name] of types){const inUse=placed.some(x=>x.id===id),button=document.createElement('button');button.type='button';button.className='sticker-choice';button.dataset.stickerChoice=id;if(inUse){
+ const drawer=dialog.querySelector('details'),pages=dialog.querySelector('#stPages'),msg=dialog.querySelector('#stMsg'),file=dialog.querySelector('input'),add=dialog.querySelector('.stUpload button');
+ function control(parent,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;parent.appendChild(b);return b}
+ groups.forEach((label,i)=>control(drawer.querySelector('div'),label,()=>{group=i;page=0;msg.textContent='';renderCatalog()}));
+ function current(){return types.filter(t=>(t[3]??0)===group)}
+ add.onclick=()=>file.click();
+ file.onchange=async()=>{
+ const f=file.files[0];file.value='';if(!f)return;
+ msg.textContent='';if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>5242880){msg.textContent='5MB 이하 PNG, JPG, WebP 파일을 선택하세요.';return}
+ const g=group;add.disabled=true;
+ try{
+ const img=await createImageBitmap(f),c=document.createElement('canvas');c.width=c.height=256;
+ const scale=256/Math.max(img.width,img.height),w=img.width*scale,h=img.height*scale;
+ c.getContext('2d').drawImage(img,(256-w)/2,(256-h)/2,w,h);img.close();
+ const id='user-'+crypto.randomUUID(),n=1+Math.max(0,...Array.from(uploads.values(),v=>v.n)),item={id,n,g,src:c.toDataURL('image/webp',.94)};
+ localStorage.setItem(customKey,JSON.stringify([...uploads.values(),item]));
+ uploads.set(id,item);types.push([id,'내 스티커 '+n,null,g]);group=g;page=Math.floor((current().length-1)/12);renderCatalog();msg.textContent=groups[g]+'에 추가했습니다.';
+ }catch(e){msg.textContent=e.name==='QuotaExceededError'?'브라우저 저장 공간이 부족합니다.':'이미지를 저장하지 못했습니다. 파일과 브라우저 설정을 확인하세요.'}finally{add.disabled=false}
+ };
+ function renderCatalog(){
+ drawer.open=false;drawer.querySelector('summary').textContent='☰  '+groups[group]+'  ▾';
+ const list=current(),count=Math.ceil(list.length/12);page=Math.min(page,count-1);
+ pages.replaceChildren();if(count>1){
+ control(pages,'‹ 이전',()=>{page--;renderCatalog()}).disabled=page===0;
+ pages.append(' '+(page+1)+' / '+count+' ');
+ control(pages,'다음 ›',()=>{page++;renderCatalog()}).disabled=page===count-1;
+ }
+ catalog.innerHTML='';for(const [id,name] of list.slice(page*12,page*12+12)){const inUse=placed.some(x=>x.id===id),button=document.createElement('button');button.type='button';button.className='sticker-choice';button.dataset.stickerChoice=id;if(inUse){
  button.classList.add('is-used');
  button.title='더블클릭으로 위치 찾기';
  button.ondblclick=()=>locate(id);
  button.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();locate(id)}};
-}button.innerHTML=art(id)+'<span>'+name+'</span><small>'+(inUse?'더블클릭 · 찾기':'붙이기')+'</small>';button.onclick=()=>{if(placed.some(x=>x.id===id))return;placed.push({id,x:.68+Math.random()*.12,y:.25+Math.random()*.25});saveDecor();renderPlaced();dialog.close()};catalog.appendChild(button)}}
+}button.innerHTML=art(id)+'<span>'+name+'</span><small>'+(inUse?'사용 중':'붙이기')+'</small>';button.onclick=()=>{if(placed.some(x=>x.id===id))return;placed.push({id,x:.68+Math.random()*.12,y:.25+Math.random()*.25});saveDecor();renderPlaced();dialog.close()};if(!inUse&&uploads.has(id)){
+ const wrap=document.createElement('div');wrap.className='stCustom';wrap.appendChild(button);
+ const del=control(wrap,'×',()=>{
+ if(placed.some(p=>p.id===id)||!confirm('추가한 스티커를 목록에서 삭제할까요?'))return;
+ try{localStorage.setItem(customKey,JSON.stringify([...uploads.values()].filter(v=>v.id!==id)))}catch{msg.textContent='삭제하지 못했습니다.';return}
+ uploads.delete(id);types.splice(types.findIndex(t=>t[0]===id),1);msg.textContent='';renderCatalog()
+ });del.title='내 스티커 삭제';catalog.appendChild(wrap)
+ }else catalog.appendChild(button)}}
  function renderPlaced(){layer.innerHTML='';for(const item of placed){const type=types.find(t=>t[0]===item.id),node=document.createElement('div');node.className='board-sticker';node.dataset.stickerId=item.id;node.tabIndex=0;node.setAttribute('role','group');node.setAttribute('aria-label',type[1]+' 스티커');node.title='드래그로 이동 · 더블클릭으로 스티커 목록 열기 · Delete로 목록에 되돌리기';node.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;e.preventDefault();e.stopPropagation();open()});node.innerHTML=art(item.id)+'<button class="sticker-remove" type="button" aria-label="'+type[1]+' 목록으로 되돌리기">×</button>';layer.appendChild(node);position(node,item);node.querySelector('button').onclick=e=>{e.stopPropagation();remove(item.id)};let drag=null;
  node.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;const r=node.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,left:r.left,top:r.top};node.setPointerCapture(e.pointerId);node.classList.add('sticker-dragging');e.preventDefault();e.stopPropagation()});
  node.addEventListener('pointermove',e=>{if(!drag)return;moveTo(node,item,drag.left+e.clientX-drag.x,drag.top+e.clientY-drag.y)});
