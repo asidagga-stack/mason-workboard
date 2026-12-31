@@ -641,7 +641,12 @@ footer.daily-quote-wrap .quote-nav{pointer-events:auto!important;box-shadow:none
 #stickerDialog{position:fixed;inset:0 auto auto 0;margin:0;z-index:10000;max-width:95vw;box-sizing:border-box;box-shadow:0 8px 36px #273b562e;border:1px solid #dce3eb}
 #stickerDialog .dialog-head{cursor:move;touch-action:none;user-select:none}
 .stGrip{font-size:12px;color:#66758b;flex:1;text-align:center;padding:10px 0}
-#stGroups .stMenu{width:192px}
+#stGroups .stMenu{width:148px}
+#stGroups .stGroupRow .stArrows{flex-direction:column;gap:0}
+#stGroups .stGroupRow .stArrows button{display:flex;justify-content:center;align-items:flex-end;width:28px;height:16px;min-height:0;line-height:0;font-size:0;padding:0 0 1px}
+#stGroups .stGroupRow .stArrows button:last-child{align-items:flex-start;padding:1px 0 0}
+#stGroups .stArrows button::before{content:"";border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:4px solid currentColor}
+#stGroups .stArrows button:last-child::before{transform:rotate(180deg)}
 #stGroups .stGroupRow,#stGroups .stArrows,.stArrows{display:flex;align-items:center;position:static;width:auto;box-shadow:none;padding:0;justify-content:center;gap:2px}
 #stGroups .stGroupRow>button{flex:1;font-size:13px}
 #stGroups .stArrows button,#stickerCatalog .stArrows button{font-size:10px;width:26px;min-width:0;height:20px;line-height:20px;text-align:center;padding:0;border:0;background:transparent;color:#718099;cursor:pointer;border-radius:5px}
