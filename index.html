@@ -2081,8 +2081,8 @@ onAuthStateChanged(auth,user=>{
  const groups=['작은친구들','곤충친구들','이모지','숫자'],customKey='mason-sticker-images-v1';
  const icons=new Map(),uploads=new Map();
  let group=0,page=0;
- [['🐨코알라','🐼판다','🐷아기돼지','🐯호랑이'],['🦋나비','🐝꿀벌','🐞무당벌레','🐜개미','🐛애벌레','🦗귀뚜라미','🪲딱정벌레','🪳바퀴벌레','🪰파리','🦟모기','잠자리','반딧불이'],['😊미소','😂웃음','😍반함','😎멋짐','🥹감동','🤔고민','😴졸림','😱깜짝','🥳축하','👍최고','🔥열정','💯백점']].forEach((set,g)=>set.forEach((entry,i)=>{
- const id='icon-'+g+'-'+i,name=entry.match(/[가-힣]+$/)[0];icons.set(id,entry.slice(0,-name.length));types.push([id,name,null,g])
+ [['코알라','판다','아기돼지','호랑이'],['🦋나비','🐝꿀벌','🐞무당벌레','🐜개미','🐛애벌레','🦗귀뚜라미','🪲딱정벌레','🪳바퀴벌레','🪰파리','🦟모기','잠자리','반딧불이'],['😊미소','😂웃음','😍반함','😎멋짐','🥹감동','🤔고민','😴졸림','😱깜짝','🥳축하','👍최고','🔥열정','💯백점']].forEach((set,g)=>set.forEach((entry,i)=>{
+ const id='icon-'+g+'-'+i,name=entry.match(/[가-힣]+$/)[0];if(g)icons.set(id,entry.slice(0,-name.length));types.push([id,name,g?null:['#abc1d3','#e0e5ef','#f6b4bb','#ffbd79'][i],g])
  }));
  try{for(const item of JSON.parse(localStorage.getItem(customKey)||'[]')){
  if(/^user-[a-f0-9-]+$/.test(item.id)&&groups[item.g]&&/^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(item.src)&&!uploads.has(item.id)){
@@ -2098,6 +2098,18 @@ onAuthStateChanged(auth,user=>{
  if(id==='icon-1-10'||id==='icon-1-11')return '<svg viewBox="0 0 100 100" aria-hidden="true">'+(id.endsWith('10')?'<g fill="#b2e5fa" stroke="#589dbf" stroke-width="2"><ellipse cx="26" cy="39" rx="22" ry="10"/><ellipse cx="74" cy="39" rx="22" ry="10"/><ellipse cx="26" cy="59" rx="19" ry="9"/><ellipse cx="74" cy="59" rx="19" ry="9"/></g><rect x="44" y="32" width="12" height="60" rx="6" fill="#ec7656"/><circle cx="50" cy="26" r="16" fill="#ffad7b"/>':'<ellipse cx="50" cy="66" rx="27" ry="29" fill="#fff3a1" stroke="#ffbf3f" stroke-width="4"/><path d="M38 37Q3 26 13 73Q36 71 45 39M62 37Q97 26 87 73Q64 71 55 39" fill="#75bea3"/><circle cx="50" cy="26" r="19" fill="#459b85"/>')+'<g fill="#263745"><circle cx="43" cy="25" r="3"/><circle cx="57" cy="25" r="3"/></g></svg>';
  if(icons.has(id))return '<svg viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="77" font-size="76" text-anchor="middle" font-family="Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif">'+icons.get(id)+'</text></svg>';
 const type=types.find(t=>t[0]===id);if(!type)return '';const color=type[2];let ears='',face='',extra='';
+ const feet=id==='icon-0-1'?'#8995ae':color;
+ if(id==='icon-0-0'||id==='icon-0-1'||id==='icon-0-3'){
+ const koala=id==='icon-0-0',panda=id==='icon-0-1';
+ ears=[1,-1].map(k=>`<g transform="translate(${48+k*(koala?29:24)} ${koala?32:24})"><circle r="${koala?17:13}" fill="${feet}" stroke="#fff" stroke-width="3"/><circle r="${koala?10:6}" fill="${panda?'#afb8cc':'#f8d2c9'}"/></g>`).join('');
+ if(koala)extra='<ellipse cx="48" cy="47" rx="5" ry="7" fill="#637184"/>';
+ if(panda)face='<g fill="#99a5bb"><ellipse cx="34" cy="43" rx="8" ry="10" transform="rotate(28 34 43)"/><ellipse cx="62" cy="43" rx="8" ry="10" transform="rotate(-28 62 43)"/></g><ellipse cx="48" cy="50" rx="4" ry="2.8" fill="#60697d"/>';
+ if(id==='icon-0-3')face='<path fill="#cd8050" d="M44 18Q48 17 52 18L48 33ZM31 22L37 20L38 30ZM65 22L59 20L58 30ZM18 40L29 44L18 47ZM78 40L67 44L78 47Z"/><ellipse cx="48" cy="55" rx="13" ry="9" fill="#ffeed7"/><ellipse cx="48" cy="50" rx="4" ry="2.5" fill="#986047"/>';
+ }
+ if(id==='icon-0-2'){
+ ears='<path d="M18 39Q8 8 35 17L39 29M78 39Q88 8 61 17L57 29" fill="#ec909f" stroke="#fff" stroke-width="3"/>';
+ extra='<ellipse cx="48" cy="51" rx="10" ry="6" fill="#eb8f9e"/><g fill="#ad5869"><circle cx="44" cy="51" r="1.7"/><circle cx="52" cy="51" r="1.7"/></g>';
+ }
  if(id==='cat'||id==='fox')ears=`<path d="M21 39 19 9 40 25M56 25 77 9 75 40" fill="${color}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="m25 19 2 17 10-10m34-7-2 17-10-10" fill="#f3a6ad"/>`;
  if(id==='dog')ears=`<ellipse cx="19" cy="42" rx="13" ry="26" fill="#aa7b58"/><ellipse cx="77" cy="42" rx="13" ry="26" fill="#aa7b58"/>`;
  if(id==='rabbit')ears=`<ellipse cx="32" cy="22" rx="10" ry="22" fill="${color}" stroke="#fff" stroke-width="3"/><ellipse cx="64" cy="22" rx="10" ry="22" fill="${color}" stroke="#fff" stroke-width="3"/><ellipse cx="32" cy="21" rx="4" ry="14" fill="#f4c3db"/><ellipse cx="64" cy="21" rx="4" ry="14" fill="#f4c3db"/>`;
@@ -2107,7 +2119,7 @@ const type=types.find(t=>t[0]===id);if(!type)return '';const color=type[2];let e
  if(id==='penguin')face='<ellipse cx="48" cy="49" rx="24" ry="23" fill="#f9fcff"/>';
  if(id==='fox')face='<path d="M18 44q12 4 30 22 18-18 30-22-2 25-30 27-28-2-30-27" fill="#fff2e4"/>';
  const eyes=id==='frog'?'<circle cx="27" cy="29" r="5" fill="#34413b"/><circle cx="69" cy="29" r="5" fill="#34413b"/>':'<ellipse cx="35" cy="43" rx="3" ry="4" fill="#443c3a"/><ellipse cx="61" cy="43" rx="3" ry="4" fill="#443c3a"/>';
- return `<svg viewBox="0 0 96 106" aria-hidden="true" focusable="false"><ellipse cx="48" cy="99" rx="29" ry="4" fill="#000" opacity=".07"/><ellipse cx="48" cy="79" rx="25" ry="23" fill="${color}" stroke="#fff" stroke-width="3"/><ellipse cx="48" cy="84" rx="15" ry="16" fill="#fff6e9"/><ellipse cx="25" cy="92" rx="10" ry="8" fill="${color}" stroke="#fff" stroke-width="2"/><ellipse cx="71" cy="92" rx="10" ry="8" fill="${color}" stroke="#fff" stroke-width="2"/>${ears}<ellipse cx="48" cy="44" rx="32" ry="28" fill="${color}" stroke="#fff" stroke-width="3"/>${face}${eyes}<ellipse cx="24" cy="52" rx="6" ry="3" fill="#ef9ca1" opacity=".65"/><ellipse cx="72" cy="52" rx="6" ry="3" fill="#ef9ca1" opacity=".65"/><path d="M42 54q6 7 12 0" fill="none" stroke="#65504a" stroke-width="2.5" stroke-linecap="round"/>${extra}</svg>`;
+ return `<svg viewBox="0 0 96 106" aria-hidden="true" focusable="false"><ellipse cx="48" cy="99" rx="29" ry="4" fill="#000" opacity=".07"/><ellipse cx="48" cy="79" rx="25" ry="23" fill="${color}" stroke="#fff" stroke-width="3"/><ellipse cx="48" cy="84" rx="15" ry="16" fill="#fff6e9"/><ellipse cx="25" cy="92" rx="10" ry="8" fill="${feet}" stroke="#fff" stroke-width="2"/><ellipse cx="71" cy="92" rx="10" ry="8" fill="${feet}" stroke="#fff" stroke-width="2"/>${ears}<ellipse cx="48" cy="44" rx="32" ry="28" fill="${color}" stroke="#fff" stroke-width="3"/>${face}${eyes}<ellipse cx="24" cy="52" rx="6" ry="3" fill="#ef9ca1" opacity=".65"/><ellipse cx="72" cy="52" rx="6" ry="3" fill="#ef9ca1" opacity=".65"/><path d="M42 54q6 7 12 0" fill="none" stroke="#65504a" stroke-width="2.5" stroke-linecap="round"/>${extra}</svg>`;
  }
  const root=document.getElementById('workboardApp'),layer=document.createElement('div');layer.id='stickerLayer';layer.setAttribute('aria-label','화면 꾸미기 스티커');root.appendChild(layer);
  const dialog=document.createElement('dialog');dialog.id='stickerDialog';dialog.className='sticker-dialog';dialog.innerHTML='<div class="dialog-head"><details id="stGroups"><summary></summary><div></div></details><button type="button" data-close-stickers aria-label="스티커 목록 닫기">×</button></div><p class="sticker-intro">붙인 캐릭터를 더블클릭하면 해당 위치로 이동합니다.</p><div id="stickerCatalog" class="sticker-catalog"></div><div id="stPages"></div><div class="stUpload"><button type="button">＋ 이미지 추가</button><input hidden type="file" accept="image/png,image/jpeg,image/webp"><span>권장 256 × 256px · 최대 5MB<br>PNG · JPG · WebP · 비율 유지 자동 맞춤</span></div><div role="status" id="stMsg"></div><p class="sticker-note">카드 위에 놓으면 함께 이동 · 빈 곳에 놓으면 분리<br>X로 목록에 되돌리기 · 이미지와 위치는 이 기기의 브라우저에 저장됩니다.</p>';root.appendChild(dialog);
