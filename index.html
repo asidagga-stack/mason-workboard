@@ -2077,7 +2077,7 @@ onAuthStateChanged(auth,user=>{
  return `<svg viewBox="0 0 96 106" aria-hidden="true" focusable="false"><ellipse cx="48" cy="99" rx="29" ry="4" fill="#000" opacity=".07"/><ellipse cx="48" cy="79" rx="25" ry="23" fill="${color}" stroke="#fff" stroke-width="3"/><ellipse cx="48" cy="84" rx="15" ry="16" fill="#fff6e9"/><ellipse cx="25" cy="92" rx="10" ry="8" fill="${color}" stroke="#fff" stroke-width="2"/><ellipse cx="71" cy="92" rx="10" ry="8" fill="${color}" stroke="#fff" stroke-width="2"/>${ears}<ellipse cx="48" cy="44" rx="32" ry="28" fill="${color}" stroke="#fff" stroke-width="3"/>${face}${eyes}<ellipse cx="24" cy="52" rx="6" ry="3" fill="#ef9ca1" opacity=".65"/><ellipse cx="72" cy="52" rx="6" ry="3" fill="#ef9ca1" opacity=".65"/><path d="M42 54q6 7 12 0" fill="none" stroke="#65504a" stroke-width="2.5" stroke-linecap="round"/>${extra}</svg>`;
  }
  const root=document.getElementById('workboardApp'),layer=document.createElement('div');layer.id='stickerLayer';layer.setAttribute('aria-label','화면 꾸미기 스티커');root.appendChild(layer);
- const dialog=document.createElement('dialog');dialog.id='stickerDialog';dialog.className='sticker-dialog';dialog.innerHTML='<div class="dialog-head"><h2>오늘의 작은 친구들</h2><button type="button" data-close-stickers aria-label="스티커 목록 닫기">×</button></div><p class="sticker-intro">친구를 골라 업무보드에 붙여 보세요.</p><div id="stickerCatalog" class="sticker-catalog"></div><p class="sticker-note">카드 위에 놓으면 함께 이동 · 빈 곳에 놓으면 분리<br>X로 목록에 되돌리기 · 꾸민 위치는 이 기기의 브라우저에 저장됩니다.</p>';root.appendChild(dialog);
+ const dialog=document.createElement('dialog');dialog.id='stickerDialog';dialog.className='sticker-dialog';dialog.innerHTML='<div class="dialog-head"><h2>오늘의 작은 친구들</h2><button type="button" data-close-stickers aria-label="스티커 목록 닫기">×</button></div><p class="sticker-intro">붙인 캐릭터를 더블클릭하면 해당 위치로 이동합니다.</p><div id="stickerCatalog" class="sticker-catalog"></div><p class="sticker-note">카드 위에 놓으면 함께 이동 · 빈 곳에 놓으면 분리<br>X로 목록에 되돌리기 · 꾸민 위치는 이 기기의 브라우저에 저장됩니다.</p>';root.appendChild(dialog);
  const storageKey='mason-workboard-stickers-v1',catalog=dialog.querySelector('#stickerCatalog');let placed=[];
  try{const raw=JSON.parse(localStorage.getItem(storageKey)||'[]'),seen=new Set();if(Array.isArray(raw))placed=raw.filter(x=>x&&types.some(t=>t[0]===x.id)&&Number.isFinite(x.x)&&Number.isFinite(x.y)&&!seen.has(x.id)&&seen.add(x.id)).map(x=>({id:x.id,x:Math.max(0,Math.min(1,x.x)),y:Math.max(0,Math.min(1,x.y)),...(typeof x.taskId==='string'&&Number.isFinite(x.ax)&&Number.isFinite(x.ay)?{taskId:x.taskId,ax:Math.max(0,Math.min(1,x.ax)),ay:Math.max(0,Math.min(1,x.ay))}:{})}))}catch{}
  const saveDecor=()=>{try{localStorage.setItem(storageKey,JSON.stringify(placed))}catch{dialog.querySelector('.sticker-note').textContent='브라우저 저장 공간이 부족해 이번 배치는 새로고침 후 유지되지 않을 수 있습니다.'}};
@@ -2091,7 +2091,39 @@ onAuthStateChanged(auth,user=>{
  function moveTo(node,item,x,y){delete item.taskId;delete item.ax;delete item.ay;pendingLegacy.delete(item.id);node.hidden=false;const b=bounds();item.x=Math.max(0,Math.min(1,(x-4)/Math.max(1,b.width-4)));item.y=Math.max(0,Math.min(1,(y-b.top)/b.height));position(node,item)}
  function open(){if(root.hidden)return;renderCatalog();if(!dialog.open)dialog.showModal()}
  function remove(id){placed=placed.filter(x=>x.id!==id);saveDecor();renderPlaced();open()}
- function renderCatalog(){catalog.innerHTML='';for(const [id,name] of types){const inUse=placed.some(x=>x.id===id),button=document.createElement('button');button.type='button';button.className='sticker-choice';button.dataset.stickerChoice=id;button.disabled=inUse;button.innerHTML=art(id)+'<span>'+name+'</span><small>'+(inUse?'붙이는 중':'붙이기')+'</small>';button.onclick=()=>{if(placed.some(x=>x.id===id))return;placed.push({id,x:.68+Math.random()*.12,y:.25+Math.random()*.25});saveDecor();renderPlaced();dialog.close()};catalog.appendChild(button)}}
+ function locate(id){
+ const item=placed.find(x=>x.id===id);
+ const node=layer.querySelector('[data-sticker-id="'+id+'"]');
+ if(!item||!node){renderCatalog();return}
+ const x=item.taskId&&allTasks().find(x=>x.t.id===item.taskId);
+ if(x&&(innerWidth<=700||matchMedia('(pointer:coarse)').matches))setResponsiveView(x.b.id);
+ if(x?.t.archivedDone){
+ const picker=document.querySelector('#boards .board[data-bi="'+x.bi+'"] .archive-head select');
+ const d=completedTaskDate(x.t);
+ if(picker){picker.value=d?d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0'):'날짜 확인 필요';picker.dispatchEvent(new Event('change'))}
+ }
+ const card=item.taskId&&cardNode(item.taskId);
+ if(item.taskId&&!card?.getBoundingClientRect().width){
+ const info=document.createElement('div'),back=document.createElement('button'),take=document.createElement('button');
+ info.style.cssText='grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto';
+ info.textContent=x?[x.t.title,x.t.note].filter(Boolean).join('\n'):'카드를 찾을 수 없습니다.';
+ back.textContent='목록';back.onclick=renderCatalog;
+ take.textContent='회수';take.onclick=()=>remove(id);
+ catalog.replaceChildren(info,back,take);return
+ }
+ dialog.close();
+ const note=card&&card.querySelector('.notes');
+ if(note){expandedCardNotes.add(item.taskId);note.classList.add('note-open');note.setAttribute('aria-expanded','true');note.title='클릭하여 접기 · 더블클릭하여 수정'}
+ if(card)card.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
+ position(node,item);
+ node.focus({preventScroll:true});
+ for(const el of [card,node])if(el)el.animate([{outline:'3px solid #438af5'},{outline:'3px solid transparent'}],2400);
+ }
+ function renderCatalog(){catalog.innerHTML='';for(const [id,name] of types){const inUse=placed.some(x=>x.id===id),button=document.createElement('button');button.type='button';button.className='sticker-choice';button.dataset.stickerChoice=id;if(inUse){
+ button.title='더블클릭으로 위치 찾기';
+ button.ondblclick=()=>locate(id);
+ button.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();locate(id)}};
+}button.innerHTML=art(id)+'<span>'+name+'</span><small>'+(inUse?'더블클릭 · 찾기':'붙이기')+'</small>';button.onclick=()=>{if(placed.some(x=>x.id===id))return;placed.push({id,x:.68+Math.random()*.12,y:.25+Math.random()*.25});saveDecor();renderPlaced();dialog.close()};catalog.appendChild(button)}}
  function renderPlaced(){layer.innerHTML='';for(const item of placed){const type=types.find(t=>t[0]===item.id),node=document.createElement('div');node.className='board-sticker';node.dataset.stickerId=item.id;node.tabIndex=0;node.setAttribute('role','group');node.setAttribute('aria-label',type[1]+' 스티커');node.title='드래그로 이동 · 더블클릭으로 스티커 목록 열기 · Delete로 목록에 되돌리기';node.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;e.preventDefault();e.stopPropagation();open()});node.innerHTML=art(item.id)+'<button class="sticker-remove" type="button" aria-label="'+type[1]+' 목록으로 되돌리기">×</button>';layer.appendChild(node);position(node,item);node.querySelector('button').onclick=e=>{e.stopPropagation();remove(item.id)};let drag=null;
  node.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;const r=node.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,left:r.left,top:r.top};node.setPointerCapture(e.pointerId);node.classList.add('sticker-dragging');e.preventDefault();e.stopPropagation()});
  node.addEventListener('pointermove',e=>{if(!drag)return;moveTo(node,item,drag.left+e.clientX-drag.x,drag.top+e.clientY-drag.y)});
