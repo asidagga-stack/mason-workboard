@@ -2078,7 +2078,7 @@ onAuthStateChanged(auth,user=>{
 
 </script><script id="workboard-stickers">(function(){
  const types=[['cat','귤냥이','#ffc071'],['dog','코코 멍멍','#d8b693'],['rabbit','라벤더 토끼','#cbb7f3'],['bear','꿀곰','#d9a76a'],['frog','초록 개구리','#9fd8a8'],['chick','삐약이','#ffe07c'],['penguin','하늘 펭귄','#91bfd9'],['fox','복숭아 여우','#f7ab91']];
- const groups=['작은친구들','곤충친구들','이모지'],customKey='mason-sticker-images-v1';
+ const groups=['작은친구들','곤충친구들','이모지','숫자'],customKey='mason-sticker-images-v1';
  const icons=new Map(),uploads=new Map();
  let group=0,page=0;
  [['🐨코알라','🐼판다','🐷아기돼지','🐯호랑이'],['🦋나비','🐝꿀벌','🐞무당벌레','🐜개미','🐛애벌레','🦗귀뚜라미','🪲딱정벌레','🪳바퀴벌레','🪰파리','🦟모기','잠자리','반딧불이'],['😊미소','😂웃음','😍반함','😎멋짐','🥹감동','🤔고민','😴졸림','😱깜짝','🥳축하','👍최고','🔥열정','💯백점']].forEach((set,g)=>set.forEach((entry,i)=>{
@@ -2088,7 +2088,12 @@ onAuthStateChanged(auth,user=>{
  if(/^user-[a-f0-9-]+$/.test(item.id)&&groups[item.g]&&/^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(item.src)&&!uploads.has(item.id)){
  uploads.set(item.id,item);types.push([item.id,'내 스티커 '+item.n.toString().replace(/\D/g,''),null,item.g])}
  }}catch{}
+ for(let n=1;n<=12;n++)types.push(['number-'+n,n+'번',null,3]);
  function art(id){
+ if(/^number-([1-9]|1[0-2])$/.test(id)){
+ const n=id.slice(7);
+ return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#3268c9" stroke="white" stroke-width="4"/><text x="50" y="50" dy=".35em" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-weight="700" font-size="54">'+n+'</text></svg>';
+ }
  if(uploads.has(id))return '<img draggable="false" alt="" src="'+uploads.get(id).src+'">';
  if(id==='icon-1-10'||id==='icon-1-11')return '<svg viewBox="0 0 100 100" aria-hidden="true">'+(id.endsWith('10')?'<g fill="#b2e5fa" stroke="#589dbf" stroke-width="2"><ellipse cx="26" cy="39" rx="22" ry="10"/><ellipse cx="74" cy="39" rx="22" ry="10"/><ellipse cx="26" cy="59" rx="19" ry="9"/><ellipse cx="74" cy="59" rx="19" ry="9"/></g><rect x="44" y="32" width="12" height="60" rx="6" fill="#ec7656"/><circle cx="50" cy="26" r="16" fill="#ffad7b"/>':'<ellipse cx="50" cy="66" rx="27" ry="29" fill="#fff3a1" stroke="#ffbf3f" stroke-width="4"/><path d="M38 37Q3 26 13 73Q36 71 45 39M62 37Q97 26 87 73Q64 71 55 39" fill="#75bea3"/><circle cx="50" cy="26" r="19" fill="#459b85"/>')+'<g fill="#263745"><circle cx="43" cy="25" r="3"/><circle cx="57" cy="25" r="3"/></g></svg>';
  if(icons.has(id))return '<svg viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="77" font-size="76" text-anchor="middle" font-family="Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif">'+icons.get(id)+'</text></svg>';
