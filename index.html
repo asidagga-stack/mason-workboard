@@ -626,7 +626,7 @@ footer.daily-quote-wrap .quote-nav{pointer-events:auto!important;box-shadow:none
 </style><style>
 #stickerDialog{width:min(334px,96vw);padding:14px;max-height:92dvh;overflow:auto}
 #stGroups{position:relative;z-index:3}#stGroups summary{cursor:pointer;list-style:none;font-size:15px;font-weight:700;padding:5px}
-#stGroups div{position:absolute;top:100%;left:0;background:white;padding:5px;box-shadow:0 6px 22px #21344d26;border-radius:12px;width:148px}
+#stGroups .stMenu{position:absolute;top:100%;left:0;background:white;padding:5px;box-shadow:0 6px 22px #21344d26;border-radius:12px;width:148px}
 #stGroups button{display:block;width:100%;text-align:left;border:0;padding:9px}
 #stickerCatalog{gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
 #stickerCatalog .sticker-choice{padding:4px 1px;gap:0;width:100%;height:82px;justify-content:center;border-radius:10px;min-width:0}
@@ -637,6 +637,21 @@ footer.daily-quote-wrap .quote-nav{pointer-events:auto!important;box-shadow:none
 .stUpload,#stPages{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;font-size:10px;color:#56667b;line-height:1.6}
 #stPages:empty{display:none}.stUpload button,#stPages button{padding:5px;font-size:11px}
 #stMsg{font-size:11px;text-align:center;color:#405d9e}
+</style><style>
+#stickerDialog{position:fixed;inset:0 auto auto 0;margin:0;z-index:10000;max-width:95vw;box-sizing:border-box;box-shadow:0 8px 36px #273b562e;border:1px solid #dce3eb}
+#stickerDialog .dialog-head{cursor:move;touch-action:none;user-select:none}
+.stGrip{font-size:12px;color:#66758b;flex:1;text-align:center;padding:10px 0}
+#stGroups .stMenu{width:192px}
+#stGroups .stGroupRow,#stGroups .stArrows,.stArrows{display:flex;align-items:center;position:static;width:auto;box-shadow:none;padding:0;justify-content:center;gap:2px}
+#stGroups .stGroupRow>button{flex:1;font-size:13px}
+#stGroups .stArrows button,#stickerCatalog .stArrows button{font-size:10px;width:26px;min-width:0;height:20px;line-height:20px;text-align:center;padding:0;border:0;background:transparent;color:#718099;cursor:pointer;border-radius:5px}
+#stickerDialog :is(#stGroups,#stickerCatalog) .stArrows button:disabled{opacity:.22;cursor:default}
+#stickerDialog :is(#stGroups,#stickerCatalog) .stArrows button:enabled:hover{background:#e7efff;color:#265cb0}
+.stSlot{position:relative;min-width:0}
+#stickerCatalog .stDelete{position:absolute;top:0;right:0;padding:0;width:18px;height:18px;font-size:12px}
+#stickerCatalog .sticker-choice:not(.is-used){cursor:grab;touch-action:none;user-select:none}
+#stickerCatalog .sticker-choice:active:not(.is-used){cursor:grabbing}
+.board-sticker.stGhost{position:fixed;z-index:10001;pointer-events:none;transform:translate(-50%,-50%);opacity:.88}
 </style></head><body><div id="accountBar" class="account-bar"><button id="gateBackup" type="button" hidden>현재 데이터 백업</button></div><section id="loginGate" class="login-gate"><h2>업무보드 로그인</h2><p id="gateMessage">로그인 상태를 확인하고 있습니다.</p><p>허용된 Google 계정으로 로그인하고 클라우드 연결을 확인한 뒤 사용할 수 있습니다.</p><button id="gateLogin" type="button">Google 로그인</button><button id="gateReconnect" type="button" hidden>클라우드 다시 연결</button><p>화면이 계속 열리지 않으면 인터넷 연결을 확인하고 새로고침하세요. 기존 데이터는 보존됩니다.</p></section><div id="accessNote" class="access-note" hidden></div><script id="workboard-access">// Fail closed before Firebase's module or the application scripts run.
 window.workboardAccessPolicy=(account,state,online)=>{
  if(account!=='allowed'||state==='loading')return 'locked';
@@ -2161,7 +2176,7 @@ const type=types.find(t=>t[0]===id);if(!type)return '';const color=type[2];let e
  return `<svg viewBox="0 0 96 106" aria-hidden="true" focusable="false"><ellipse cx="48" cy="99" rx="29" ry="4" fill="#000" opacity=".07"/><ellipse cx="48" cy="79" rx="25" ry="23" fill="${color}" stroke="#fff" stroke-width="3"/><ellipse cx="48" cy="84" rx="15" ry="16" fill="#fff6e9"/><ellipse cx="25" cy="92" rx="10" ry="8" fill="${feet}" stroke="#fff" stroke-width="2"/><ellipse cx="71" cy="92" rx="10" ry="8" fill="${feet}" stroke="#fff" stroke-width="2"/>${ears}<ellipse cx="48" cy="44" rx="32" ry="28" fill="${color}" stroke="#fff" stroke-width="3"/>${face}${eyes}<ellipse cx="24" cy="52" rx="6" ry="3" fill="#ef9ca1" opacity=".65"/><ellipse cx="72" cy="52" rx="6" ry="3" fill="#ef9ca1" opacity=".65"/><path d="M42 54q6 7 12 0" fill="none" stroke="#65504a" stroke-width="2.5" stroke-linecap="round"/>${extra}</svg>`;
  }
  const root=document.getElementById('workboardApp'),layer=document.createElement('div');layer.id='stickerLayer';layer.setAttribute('aria-label','화면 꾸미기 스티커');root.appendChild(layer);
- const dialog=document.createElement('dialog');dialog.id='stickerDialog';dialog.className='sticker-dialog';dialog.innerHTML='<div class="dialog-head"><details id="stGroups"><summary></summary><div></div></details><button type="button" data-close-stickers aria-label="스티커 목록 닫기">×</button></div><p class="sticker-intro">붙인 캐릭터를 더블클릭하면 해당 위치로 이동합니다.</p><div id="stickerCatalog" class="sticker-catalog"></div><div id="stPages"></div><div class="stUpload"><button type="button">＋ 이미지 추가</button><input hidden type="file" accept="image/png,image/jpeg,image/webp"><span>권장 256 × 256px · 최대 5MB<br>PNG · JPG · WebP · 비율 유지 자동 맞춤</span></div><div role="status" id="stMsg"></div><p class="sticker-note">카드 위에 놓으면 함께 이동 · 빈 곳에 놓으면 분리<br>X로 목록에 되돌리기 · 이미지와 위치는 이 기기의 브라우저에 저장됩니다.</p>';root.appendChild(dialog);
+ const dialog=document.createElement('dialog');dialog.id='stickerDialog';dialog.className='sticker-dialog';dialog.innerHTML='<div class="dialog-head"><details id="stGroups"><summary></summary><div class="stMenu"></div></details><span class="stGrip" title="잡아서 창 이동">⠿ 창 이동</span><button type="button" data-close-stickers aria-label="스티커 목록 닫기">×</button></div><p class="sticker-intro">드래그로 연속 붙이기 · 더블클릭으로 붙이고 닫기<br>사용 중인 스티커는 더블클릭하면 위치를 찾습니다.</p><div id="stickerCatalog" class="sticker-catalog"></div><div id="stPages"></div><div class="stUpload"><button type="button">＋ 이미지 추가</button><input hidden type="file" accept="image/png,image/jpeg,image/webp"><span>권장 256 × 256px · 최대 5MB<br>PNG · JPG · WebP · 비율 유지 자동 맞춤</span></div><div role="status" id="stMsg"></div><p class="sticker-note">카드 위에 놓으면 함께 이동 · 빈 곳에 놓으면 분리<br>X로 목록에 되돌리기 · 이미지와 위치는 이 기기의 브라우저에 저장됩니다.</p>';root.appendChild(dialog);
  const storageKey='mason-workboard-stickers-v1',catalog=dialog.querySelector('#stickerCatalog');let placed=[];
  try{const raw=JSON.parse(localStorage.getItem(storageKey)||'[]'),seen=new Set();if(Array.isArray(raw))placed=raw.filter(x=>x&&types.some(t=>t[0]===x.id)&&Number.isFinite(x.x)&&Number.isFinite(x.y)&&!seen.has(x.id)&&seen.add(x.id)).map(x=>({id:x.id,x:Math.max(0,Math.min(1,x.x)),y:Math.max(0,Math.min(1,x.y)),...(typeof x.taskId==='string'&&Number.isFinite(x.ax)&&Number.isFinite(x.ay)?{taskId:x.taskId,ax:Math.max(0,Math.min(1,x.ax)),ay:Math.max(0,Math.min(1,x.ay))}:{})}))}catch{}
  const saveDecor=()=>{try{localStorage.setItem(storageKey,JSON.stringify(placed))}catch{dialog.querySelector('.sticker-note').textContent='브라우저 저장 공간이 부족해 이번 배치는 새로고침 후 유지되지 않을 수 있습니다.'}};
@@ -2173,7 +2188,7 @@ const type=types.find(t=>t[0]===id);if(!type)return '';const color=type[2];let e
  function schedule(){if(!scheduled)scheduled=requestAnimationFrame(updatePositions)}
  function position(node,item){if(item.taskId){const card=cardNode(item.taskId),r=card?.getBoundingClientRect();node.hidden=!r||!r.width||!r.height;if(node.hidden)return;const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1,size=node.getBoundingClientRect();node.style.left=(r.left+item.ax*r.width-size.width/2)/z+'px';node.style.top=(r.top+item.ay*r.height-size.height/2)/z+'px';return}node.hidden=false;const b=bounds(node),zoom=parseFloat(getComputedStyle(document.documentElement).zoom)||1;node.style.left=(4+item.x*Math.max(1,b.width-4))/zoom+'px';node.style.top=(b.top+item.y*b.height)/zoom+'px'}
  function moveTo(node,item,x,y){delete item.taskId;delete item.ax;delete item.ay;pendingLegacy.delete(item.id);node.hidden=false;const b=bounds(node);item.x=Math.max(0,Math.min(1,(x-4)/Math.max(1,b.width-4)));item.y=Math.max(0,Math.min(1,(y-b.top)/b.height));position(node,item)}
- function open(){if(root.hidden)return;renderCatalog();if(!dialog.open)dialog.showModal()}
+ function open(){if(root.hidden)return;renderCatalog();if(!dialog.open)dialog.show();fitWindow()}
  function remove(id){group=types.find(t=>t[0]===id)?.[3]??0;page=Math.floor(current().findIndex(t=>t[0]===id)/12);placed=placed.filter(x=>x.id!==id);saveDecor();renderPlaced();open()}
  function locate(id){
  const item=placed.find(x=>x.id===id);
@@ -2205,8 +2220,114 @@ const type=types.find(t=>t[0]===id);if(!type)return '';const color=type[2];let e
  }
  const drawer=dialog.querySelector('details'),pages=dialog.querySelector('#stPages'),msg=dialog.querySelector('#stMsg'),file=dialog.querySelector('input'),add=dialog.querySelector('.stUpload button');
  function control(parent,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;parent.appendChild(b);return b}
- groups.forEach((label,i)=>control(drawer.querySelector('div'),label,()=>{group=i;page=0;msg.textContent='';renderCatalog()}));
- function current(){return types.filter(t=>(t[3]??0)===group)}
+ const orderKey='mason-sticker-order-v1';
+ let orders={};
+ try{const saved=JSON.parse(localStorage.getItem(orderKey));if(saved&&typeof saved==='object'&&!Array.isArray(saved))orders=saved}catch{}
+ function sorted(key,items){
+ const ids=Array.isArray(orders[key])?orders[key]:[];
+ const rank=v=>{const i=ids.indexOf(v);return i<0?Infinity:i};
+ return items.sort((a,b)=>rank(a)-rank(b))
+ }
+ function current(){
+ const items=types.filter(t=>(t[3]??0)===group);
+ return sorted(group,items.map(t=>t[0])).map(id=>items.find(t=>t[0]===id))
+ }
+ function arrows(parent,key,ids,id,name){
+ const box=document.createElement('div');box.className='stArrows';parent.appendChild(box);
+ const i=ids.indexOf(id);
+ for(const d of [-1,1]){
+ const j=i+d,label=name+(d<0?' 앞 순서로':' 뒤 순서로');
+ const b=control(box,d<0?'▲':'▼',()=>{
+ const copy=ids.slice();[copy[i],copy[j]]=[copy[j],copy[i]];orders[key]=copy;
+ try{localStorage.setItem(orderKey,JSON.stringify(orders))}catch{msg.textContent='순서는 현재 화면에서만 유지됩니다.'}
+ if(key==='groups')renderGroups();else{page=Math.floor(j/12);renderCatalog()}
+ });
+ b.title=label;b.setAttribute('aria-label',label);b.disabled=j<0||j>=ids.length;
+ }
+ }
+ function renderGroups(){
+ const menu=drawer.querySelector('.stMenu');menu.replaceChildren();
+ const ids=sorted('groups',groups.map((_,i)=>i));
+ for(const i of ids){
+ const row=document.createElement('div');row.className='stGroupRow';menu.appendChild(row);
+ control(row,groups[i],()=>{group=i;page=0;msg.textContent='';renderCatalog()});
+ arrows(row,'groups',ids,i,groups[i])
+ }
+ }
+ renderGroups();
+ const zoom=()=>parseFloat(getComputedStyle(document.documentElement).zoom)||1;
+ function placeWindow(x,y){
+ const r=dialog.getBoundingClientRect(),z=zoom();
+ dialog.style.left=Math.max(0,Math.min(innerWidth-r.width,x))/z+'px';
+ dialog.style.top=Math.max(0,Math.min(innerHeight-r.height,y))/z+'px'
+ }
+ function fitWindow(){
+ if(!dialog.open)return;
+ const r=dialog.getBoundingClientRect();
+ placeWindow(dialog.style.left?r.left:(innerWidth-r.width)/2,dialog.style.top?r.top:(innerHeight-r.height)/2)
+ }
+ window.addEventListener('resize',fitWindow);new ResizeObserver(fitWindow).observe(dialog);
+ let cancelGesture=null;
+ function gesture(el,start,move,end){
+ el.addEventListener('pointerdown',e=>{
+ if(e.button!==0||!e.isPrimary||cancelGesture||!start(e))return;
+ const x=e.clientX,y=e.clientY,pid=e.pointerId;
+ let moved=false;
+ function motion(ev){
+ if(ev.pointerId!==pid)return;
+ if(!moved&&Math.hypot(ev.clientX-x,ev.clientY-y)<5)return;
+ moved=true;move(ev,x,y)
+ }
+ function stop(ev){
+ if(ev&&ev.pointerId!==pid)return;
+ cancelGesture=null;
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])el.removeEventListener(event,stop);
+ el.removeEventListener('pointermove',motion);
+ if(el.hasPointerCapture(pid))el.releasePointerCapture(pid);
+ if(moved)end(ev?.type==='pointerup'?ev:null)
+ }
+ cancelGesture=()=>stop();el.setPointerCapture(pid);el.addEventListener('pointermove',motion);
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,stop)
+ })
+ }
+ let origin;
+ gesture(dialog.querySelector('.dialog-head'),e=>{
+ if(e.target.closest('details,button'))return false;
+ origin=dialog.getBoundingClientRect();return true
+ },(e,x,y)=>placeWindow(origin.left+e.clientX-x,origin.top+e.clientY-y),()=>{});
+ dialog.addEventListener('close',()=>cancelGesture?.());
+ window.addEventListener('blur',()=>cancelGesture?.());
+ document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||!dialog.open||document.querySelector('dialog:modal'))return;
+ e.preventDefault();e.stopPropagation();
+ if(cancelGesture)cancelGesture();else if(drawer.open)drawer.open=false;else dialog.close()
+ },true);
+ function wireChoice(button,id){
+ let ghost,blockedUntil=0;
+ const available=()=>dialog.open&&!placed.some(x=>x.id===id);
+ function quick(){
+ if(!available()||performance.now()<blockedUntil)return;
+ placed.push({id,x:.68+Math.random()*.12,y:.25+Math.random()*.25});saveDecor();renderPlaced();dialog.close()
+ }
+ button.ondblclick=quick;
+ button.onclick=e=>{if(e.detail===0)quick()};
+ button.ondragstart=()=>false;
+ gesture(button,available,e=>{
+ if(!ghost){
+ ghost=document.createElement('div');ghost.className='board-sticker stGhost';ghost.dataset.stickerId=id;ghost.innerHTML=art(id);root.appendChild(ghost)
+ }
+ ghost.style.left=e.clientX/zoom()+'px';ghost.style.top=e.clientY/zoom()+'px'
+ },e=>{
+ blockedUntil=performance.now()+400;
+ const size=ghost.getBoundingClientRect();ghost.remove();ghost=null;
+ if(!e||!available())return;
+ const x=e.clientX,y=e.clientY,r=dialog.getBoundingClientRect();
+ if((x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)||x<0||x>=innerWidth||y<document.querySelector('header').getBoundingClientRect().bottom||y>=innerHeight)return;
+ const item={id,x:0,y:0};placed.push(item);renderPlaced();
+ const node=layer.querySelector('[data-sticker-id="'+id+'"]');
+ moveTo(node,item,x-size.width/2,y-size.height/2);attachAt(node,item);saveDecor();renderCatalog()
+ })
+ }
  add.onclick=()=>file.click();
  file.onchange=async()=>{
  const f=file.files[0];file.value='';if(!f)return;
@@ -2234,23 +2355,22 @@ const type=types.find(t=>t[0]===id);if(!type)return '';const color=type[2];let e
  button.title='더블클릭으로 위치 찾기';
  button.ondblclick=()=>locate(id);
  button.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();locate(id)}};
-}button.innerHTML=art(id)+'<span>'+name+'</span><small>'+(inUse?'사용 중':'붙이기')+'</small>';button.onclick=()=>{if(placed.some(x=>x.id===id))return;placed.push({id,x:.68+Math.random()*.12,y:.25+Math.random()*.25});saveDecor();renderPlaced();dialog.close()};if(!inUse&&uploads.has(id)){
- const wrap=document.createElement('div');wrap.className='stCustom';wrap.appendChild(button);
+}button.innerHTML=art(id)+'<span>'+name+'</span><small>'+(inUse?'사용 중':'붙이기')+'</small>';if(!inUse)wireChoice(button,id);
+ const wrap=document.createElement('div');wrap.className='stSlot';wrap.appendChild(button);
+ arrows(wrap,group,list.map(t=>t[0]),id,name);
+ if(!inUse&&uploads.has(id)){
  const del=control(wrap,'×',()=>{
  if(placed.some(p=>p.id===id)||!confirm('추가한 스티커를 목록에서 삭제할까요?'))return;
  try{localStorage.setItem(customKey,JSON.stringify([...uploads.values()].filter(v=>v.id!==id)))}catch{msg.textContent='삭제하지 못했습니다.';return}
  uploads.delete(id);types.splice(types.findIndex(t=>t[0]===id),1);msg.textContent='';renderCatalog()
- });del.title='내 스티커 삭제';catalog.appendChild(wrap)
- }else catalog.appendChild(button)}}
+ });del.title='내 스티커 삭제';del.className='stDelete'
+ }catalog.appendChild(wrap)}}
  function renderPlaced(){layer.innerHTML='';for(const item of placed){const type=types.find(t=>t[0]===item.id),node=document.createElement('div');node.className='board-sticker';node.dataset.stickerId=item.id;node.tabIndex=0;node.setAttribute('role','group');node.setAttribute('aria-label',type[1]+' 스티커');node.title='드래그로 이동 · 더블클릭으로 스티커 목록 열기 · Delete로 목록에 되돌리기';node.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;e.preventDefault();e.stopPropagation();open()});node.innerHTML=art(item.id)+'<button class="sticker-remove" type="button" aria-label="'+type[1]+' 목록으로 되돌리기">×</button>';layer.appendChild(node);position(node,item);node.querySelector('button').onclick=e=>{e.stopPropagation();remove(item.id)};let drag=null;
  node.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;const r=node.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,left:r.left,top:r.top};node.setPointerCapture(e.pointerId);node.classList.add('sticker-dragging');e.preventDefault();e.stopPropagation()});
  node.addEventListener('pointermove',e=>{if(!drag)return;moveTo(node,item,drag.left+e.clientX-drag.x,drag.top+e.clientY-drag.y)});
  const end=()=>{if(!drag)return;drag=null;node.classList.remove('sticker-dragging');attachAt(node,item);saveDecor()};node.addEventListener('pointerup',end);node.addEventListener('pointercancel',end);node.addEventListener('lostpointercapture',end);
  node.addEventListener('keydown',e=>{if(e.target!==node)return;if(e.key==='Delete'){e.preventDefault();remove(item.id);return}const delta={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];if(delta){e.preventDefault();const r=node.getBoundingClientRect();moveTo(node,item,r.left+delta[0],r.top+delta[1]);attachAt(node,item);saveDecor()}})
  }}
- // Backdrop closes only if the gesture both begins and ends outside the dialog.
- let outsideDown=false;const outside=e=>{const r=dialog.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
- dialog.addEventListener('pointerdown',e=>outsideDown=e.target===dialog&&outside(e));dialog.addEventListener('click',e=>{if(outsideDown&&e.target===dialog&&outside(e))dialog.close();outsideDown=false});
  document.addEventListener('scroll',schedule,true);window.addEventListener('resize',schedule);
  new MutationObserver(schedule).observe(document.getElementById('boards'),{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','open']});
  new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['hidden','data-access']});
